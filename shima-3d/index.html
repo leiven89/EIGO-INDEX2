@@ -8,10 +8,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 陽気で旅気分、ガイドマップを片手に歩くような軽さ
-   IDEA: パーク入口でもらう紙のガイドマップ＋その中を歩ける模型
-   PICTURE: 全画面の3D箱庭（白壁・テラコッタ屋根・城・コースター）
+   IDEA: 入口でもらう紙の園内マップ＋その中を歩ける模型
+   PICTURE: 全画面の3D箱庭（白壁・テラコッタ屋根・城・岩山・コースター・海）
    COLOUR and TYPE: スペインの赤 #c8102e と黄 #f6c200、地中海の青、白漆喰 / Zen Maru Gothic
-   LAYOUT: 3Dが全画面、左上にタイトル札、右上にミニマップ、下に操作パッド */
+   LAYOUT: 3Dが全画面、左上にタイトル札と現在エリア、右上にミニマップ、下に操作 */
 :root{color-scheme:light dark;--red:#c8102e;--yel:#f6c200;--ink:#2a1a12;--card:rgba(255,250,240,.94)}
 :root[data-theme=dark]{--card:rgba(28,20,16,.92);--ink:#fbeee0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--card:rgba(28,20,16,.92);--ink:#fbeee0}}
@@ -19,36 +19,40 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif;color:var(--ink)}
 #c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
 .card{position:fixed;background:var(--card);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-#title{top:12px;left:12px;padding:10px 14px 10px 14px;max-width:min(330px,calc(100vw - 170px));border-top:6px solid var(--red)}
+#title{top:12px;left:12px;padding:10px 14px;max-width:min(340px,calc(100vw - 150px));border-top:6px solid var(--red)}
 #title h1{margin:0;font-size:19px;line-height:1.15;font-weight:900}
 #title p{margin:4px 0 0;font-size:13px;opacity:.8}
+#area{margin-top:6px;font-weight:700;font-size:14px}
+#area i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 #title .flag{display:inline-block;width:22px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:2px;background:linear-gradient(var(--red) 25%,var(--yel) 25% 75%,var(--red) 75%)}
-#mini{top:12px;right:12px;width:150px;height:150px;padding:6px}
-#mini canvas{width:100%;height:100%;display:block;border-radius:10px}
-#info{left:50%;bottom:150px;transform:translateX(-50%);padding:12px 16px;width:min(420px,calc(100vw - 24px));display:none;border-left:6px solid var(--yel)}
-#info b{font-size:17px;display:block}
+#mini{top:12px;right:12px;width:160px;padding:6px}
+#mini canvas{width:100%;aspect-ratio:1;display:block;border-radius:10px;cursor:pointer}
+#leg{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;padding:4px 2px 0}
+#leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px}
+#info{left:50%;bottom:150px;transform:translateX(-50%);padding:12px 16px;width:min(440px,calc(100vw - 24px));display:none;border-left:6px solid var(--yel)}
+#info b{font-size:17px;display:block}#info small{font-size:12px;opacity:.7;display:block}
 #info span{font-size:14px}
-.lbl{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:700;font-size:13px;padding:3px 9px;border-radius:99px;background:var(--red);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:translate(-50%,-100%);will-change:transform}
-#help{left:12px;bottom:12px;padding:8px 12px;font-size:13px;max-width:300px}
+.lbl{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:700;font-size:13px;padding:3px 9px;border-radius:99px;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);will-change:transform}
+#help{left:12px;bottom:12px;padding:8px 12px;font-size:13px;max-width:320px}
 #help kbd{font:inherit;font-weight:700;background:rgba(0,0,0,.08);border-radius:5px;padding:0 5px}
 #pad{position:fixed;right:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8);display:none;touch-action:none}
 #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#tools{position:fixed;left:12px;top:auto;bottom:70px;display:flex;gap:8px;flex-wrap:wrap}
-#tools button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}
-#tools button:focus-visible{outline:3px solid var(--yel)}
+#tools{position:fixed;left:12px;bottom:70px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 170px)}
+#tools button,#tools select{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}
+#tools :focus-visible{outline:3px solid var(--yel)}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#8fd3ff;font-weight:900;font-size:20px;color:#7a1020}
-@media(max-width:600px){#mini{width:110px;height:110px}#title h1{font-size:16px}#help{display:none}#tools{bottom:160px}#info{bottom:160px}}
+@media(max-width:600px){#mini{width:118px}#leg{display:none}#title h1{font-size:16px}#title p{display:none}#help{display:none}#tools{bottom:160px}#info{bottom:160px}}
 @media(pointer:coarse){#pad{display:block}#help{display:none}}
 </style>
 </head>
 <body>
 <div id="load">パークを組み立て中…</div>
 <canvas id="c"></canvas>
-<div id="title" class="card"><h1><span class="flag"></span>志摩スペイン村 3Dおさんぽマップ</h1><p>建物や配置は雰囲気を再現した非公式のイメージです。</p></div>
-<div id="mini" class="card"><canvas id="mm" width="300" height="300"></canvas></div>
-<div id="info" class="card"><b id="it"></b><span id="id"></span></div>
-<div id="tools"><button id="bTime" type="button">夕焼けにする</button><button id="bWarp" type="button">入口へ戻る</button><button id="bView" type="button">空から見る</button></div>
-<div id="help" class="card"><kbd>W A S D</kbd>/矢印で歩く・<kbd>Shift</kbd>で走る・ドラッグで見回す</div>
+<div id="title" class="card"><h1><span class="flag"></span>志摩スペイン村 3Dおさんぽマップ</h1><p>公開情報をもとにした非公式の再現。並び順は実際の園路に合わせ、距離や形は推定です。</p><div id="area"></div></div>
+<div id="mini" class="card"><canvas id="mm" width="320" height="320" title="クリックでその場所へ移動"></canvas><div id="leg"></div></div>
+<div id="info" class="card"><small id="ia"></small><b id="it"></b><span id="id"></span></div>
+<div id="tools"><select id="sel" aria-label="行き先を選ぶ"><option value="">行き先へワープ…</option></select><button id="bTime" type="button">夕焼けにする</button><button id="bView" type="button">空から見る</button></div>
+<div id="help" class="card"><kbd>W A S D</kbd>/矢印で歩く・<kbd>Shift</kbd>で走る・ドラッグで見回す・ミニマップをクリックで移動</div>
 <div id="pad"><div id="knob"></div></div>
 <div id="labels"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -59,121 +63,213 @@ const cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene();
-const cam=new THREE.PerspectiveCamera(65,1,.1,1200);
-const sky=new THREE.Color('#8fd3ff');S.background=sky;S.fog=new THREE.Fog(sky,140,520);
+const cam=new THREE.PerspectiveCamera(65,1,.1,1400);
+const sky=new THREE.Color('#8fd3ff');S.background=sky;S.fog=new THREE.Fog(sky,160,600);
 const hemi=new THREE.HemisphereLight('#dff4ff','#b98a5a',.75);S.add(hemi);
-const sun=new THREE.DirectionalLight('#fff6e0',.95);sun.position.set(120,180,80);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,far:600});S.add(sun);
+const sun=new THREE.DirectionalLight('#fff6e0',.95);sun.position.set(120,200,80);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-260,right:260,top:260,bottom:-260,far:700});S.add(sun);
 
-const M={};const mat=(c,o={})=>M[c+JSON.stringify(o)]||(M[c+JSON.stringify(o)]=new THREE.MeshLambertMaterial(Object.assign({color:c},o)));
-const solids=[];// collision boxes {x,z,hw,hd}
-function box(w,h,d,c,x,y,z,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;if(o.ry)m.rotation.y=o.ry;S.add(m);if(o.solid)solids.push({x,z,hw:w/2+.6,hd:d/2+.6});return m}
-function cyl(r1,r2,h,c,x,y,z,seg=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;S.add(m);return m}
-function roof(w,d,h,c,x,y,z){const g=new THREE.ConeGeometry(Math.hypot(w,d)/2,h,4);const m=new THREE.Mesh(g,mat(c));m.rotation.y=Math.PI/4;m.scale.set(w/Math.hypot(w,d)*Math.SQRT2,1,d/Math.hypot(w,d)*Math.SQRT2);m.position.set(x,y+h/2,z);m.castShadow=true;S.add(m);return m}
-const WALLS=['#fbf5ea','#f6e7cf','#f3dcc0','#fff8ef','#efd2b0'],TILE=['#c4532d','#b5472a','#d0683c'];
-let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-function house(x,z,w,d,h,ry=0){const c=WALLS[Math.floor(rnd()*WALLS.length)];box(w,h,d,c,x,0,z,{solid:1});roof(w+1,d+1,2.6,TILE[Math.floor(rnd()*3)],x,h,z);
-  for(let i=-1;i<=1;i++){box(1.2,1.6,.2,'#2d5d8a',x+i*w/3.2,h*.55,z+d/2+.05);box(1.6,.2,.6,'#5a3a22',x+i*w/3.2,h*.55-.1,z+d/2+.3)}
-  if(rnd()>.5)for(let i=-1;i<=1;i+=2)box(.9,.9,.9,'#e0457b',x+i*w/3.2,h*.55,z+d/2+.5)}
+// ---------- terrain: 入口側が高く、奥のコロンブス広場へ下り坂。ハビエル城は高台 ----------
+const sm=t=>t<0?0:t>1?1:t*t*(3-2*t);
+function H(x,z){let h=-9*sm((-55-z)/95);
+ const dc=Math.hypot(x+125,z+120);h+=(0-h)*(1-sm((dc-38)/22));// 城の高台
+ if(z<-222)h=-9-3*sm((-222-z)/14);
+ return h}
+// 路面の色（ミニマップにも使う）
+const AREA={ciudad:['シウダード（都市）','#d9534f'],tierra:['ティエラ（大地）','#b0783a'],mar:['マール（海）','#2a8fc4'],fiesta:['フィエスタ（祝祭）','#e0a000'],out:['パーク外','#6c8a5c']};
+function areaOf(x,z){if(z>145)return'out';if(x>55&&z>-70&&z<110)return'fiesta';if(z<-150&&x>-80)return'mar';if(z>25&&Math.abs(x)<55)return'ciudad';return'tierra'}
+const rect=(x,z,cx,cz,w,d)=>Math.abs(x-cx)<w/2&&Math.abs(z-cz)<d/2,circ=(x,z,cx,cz,r)=>Math.hypot(x-cx,z-cz)<r;
+function pave(x,z){
+ if(z<-224)return'#ead9b0';
+ if(rect(x,z,0,235,120,50))return'#9a9a9a';// 駐車場
+ if(rect(x,z,0,205,24,30)||rect(x,z,0,148,18,90))return'#e8cfa5';// エスパーニャ通り
+ if(circ(x,z,0,95,26))return'#efd9b4';// シベレス広場
+ if(rect(x,z,0,45,60,52))return'#d9b98d';// マヨール広場
+ if(circ(x,z,0,-10,32))return'#e3c9a0';// コロシアム前
+ if(rect(x,z,95,15,90,120))return'#f0d9a8';// フィエスタ広場
+ if(rect(x,z,-36,-75,14,140)||rect(x,z,-18,-25,40,12))return'#f1e4cc';// サンタクルス通り
+ if(rect(x,z,0,-185,120,60))return'#e9d6ae';// コロンブス広場
+ if(rect(x,z,-125,-120,60,50))return'#cdb894';// 城前
+ if(rect(x,z,40,-10,40,10)||rect(x,z,40,-80,10,140)||rect(x,z,45,20,20,10)||rect(x,z,-60,-160,50,10))return'#e3c9a0';
+ if(rect(x,z,150,190,70,50)||rect(x,z,195,140,40,34))return'#c9c2b4';
+ return null}
+const SEG=240,SZ=520;{
+ const gg=new THREE.PlaneGeometry(SZ,SZ,SEG,SEG);gg.rotateX(-Math.PI/2);
+ const pos=gg.attributes.position,cols=new Float32Array(pos.count*3),c=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,H(x,z));const p=pave(x,z);
+  c.set(p||((Math.sin(x*.3)*Math.cos(z*.27)>.6)?'#76b552':'#7fbf5a'));cols.set([c.r,c.g,c.b],i*3)}
+ gg.setAttribute('color',new THREE.BufferAttribute(cols,3));gg.computeVertexNormals();
+ const g=new THREE.Mesh(gg,new THREE.MeshLambertMaterial({vertexColors:true}));g.receiveShadow=true;S.add(g)}
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1600,700),new THREE.MeshPhongMaterial({color:'#2a8fc4',shininess:90}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-10.6,-590);S.add(sea);
 
-// ground
-const g=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),mat('#7fbf5a'));g.rotation.x=-Math.PI/2;g.receiveShadow=true;S.add(g);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,400),new THREE.MeshPhongMaterial({color:'#2a8fc4',shininess:90}));sea.rotation.x=-Math.PI/2;sea.position.set(0,.15,-420);S.add(sea);
-function pave(w,d,c,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c));m.rotation.x=-Math.PI/2;m.position.set(x,.05,z);m.receiveShadow=true;S.add(m)}
-pave(24,170,'#e8cfa5',0,85);// main street
-pave(70,70,'#efd9b4',0,0);// plaza
-pave(120,14,'#e8cfa5',-60,0);pave(120,14,'#e8cfa5',60,0);pave(14,110,'#e8cfa5',0,-60);
-pave(14,90,'#e8cfa5',95,45);pave(60,40,'#dcc39a',-95,-50);
+const M={};const mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
+const solids=[];
+function add(m,x,y,z,ground=true){m.position.set(x,y+(ground?H(x,z):0),z);m.castShadow=m.receiveShadow=true;S.add(m);return m}
+function box(w,h,d,c,x,y,z,o={}){const sink=o.sink??(y===0?4:0);const m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h+sink,d),mat(c)),x,y+(h-sink)/2,z,o.g!==false);if(o.ry)m.rotation.y=o.ry;if(o.solid)solids.push({x,z,hw:w/2+.6,hd:d/2+.6,ry:o.ry||0});return m}
+function cyl(r1,r2,h,c,x,y,z,seg=16,g=true){return add(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c)),x,y+h/2,z,g)}
+function cone(r,h,c,x,y,z,seg=4,rot=Math.PI/4){const m=add(new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),mat(c)),x,y+h/2,z);m.rotation.y=rot;return m}
+function roof(w,d,h,c,x,y,z){const r=Math.hypot(w,d)/2,m=cone(r,h,c,x,y,z);m.scale.set(w/r/Math.SQRT2,1,d/r/Math.SQRT2);return m}
+const WALLS=['#fbf5ea','#f6e7cf','#f3dcc0','#fff8ef','#efd2b0'],TILE=['#c4532d','#b5472a','#d0683c'],DOOR=['#1f5fa8','#2e8b57','#c8102e','#e0a000','#7b3fa0'];
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
+// 家：face=正面の向き(+1:南 -1:北 / 'e' 'w')
+function house(x,z,w,d,h,face=1,o={}){const c=o.white?'#fffdf7':pick(WALLS);const ry=face==='e'||face==='w'?Math.PI/2:0;
+ box(w,h,d,c,x,0,z,{solid:1,ry});roof(ry?d+1:w+1,ry?w+1:d+1,2.4,pick(TILE),x,h,z);
+ const fx=face==='e'?1:face==='w'?-1:0,fz=typeof face==='number'?face:0,half=(ry?w:d)/2,len=ry?d:w;
+ for(let i=-1;i<=1;i++){const ox=fz?i*len/3.2:fx*(half+.06),oz=fz?fz*(half+.06):i*len/3.2;
+  box(fz?1.2:.2,1.6,fz?.2:1.2,'#2d5d8a',x+ox,h*.58,z+oz,{sink:0});
+  if(rnd()>.4)box(fz?1.3:.5,.5,fz?.5:1.3,pick(['#e0457b','#c8102e','#ff7a1a']),x+ox+fx*.3,h*.58-.5,z+oz+fz*.3,{sink:0});
+  if(o.plates&&i!==0)cyl(.45,.45,.1,pick(['#f6c200','#1f5fa8','#2e8b57']),x+ox+(fz?.9:fx*.05),h*.32,z+oz+(fx?.9:fz*.05),12).rotation.set(fz?Math.PI/2:0,0,fx?Math.PI/2:0)}
+ box(fz?1.6:.2,2.6,fz?.2:1.6,o.white?pick(DOOR):'#5a3a22',x+fx*(half+.08),0,z+fz*(half+.08),{sink:0})}
 
-// entrance gate
-box(4,14,4,'#f6e7cf',-14,0,168,{solid:1});box(4,14,4,'#f6e7cf',14,0,168,{solid:1});box(32,4,4,'#c8102e',0,14,168);box(32,1.2,4.4,'#f6c200',0,16.4,168);
-cyl(.15,.15,8,'#ddd',-14,14,168);cyl(.15,.15,8,'#ddd',14,14,168);
-for(const s of[-1,1]){const f=box(4,2.4,.1,'#f6c200',s*14+2,19.5,168);box(4,.6,.12,'#c8102e',s*14+2,21.3,168);box(4,.6,.12,'#c8102e',s*14+2,19.5,168)}
-// main street houses
-for(let z=150;z>40;z-=14){house(-19,z,12,11,7+rnd()*4);house(19,z,12,11,7+rnd()*4)}
-// plaza: arcade ring + fountain
-for(const [x,z,w,d] of[[0,-40,70,8],[-40,-14,8,22],[40,-14,8,22],[-40,22,8,22],[40,22,8,22],[-26,40,24,8],[26,40,24,8]]){box(w,9,d,'#f3dcc0',x,0,z,{solid:1});box(w+1,1,d+1,'#c4532d',x,9,z)}
-cyl(9,9.5,1.2,'#d8c3a0',0,0,0,32);solids.push({x:0,z:0,hw:9.5,hd:9.5});
-const water=cyl(8.3,8.3,.3,'#4fb6e8',0,1.1,0,32);water.material=new THREE.MeshPhongMaterial({color:'#4fb6e8',shininess:120});
-cyl(1.2,1.6,4,'#e9dcc4',0,1,0);cyl(3,1,.6,'#e9dcc4',0,5,0);cyl(.5,.8,2,'#e9dcc4',0,5.6,0);
-const jets=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const j=cyl(.18,.18,3,'#bfe9ff',Math.cos(a)*5,1.3,Math.sin(a)*5,6);j.material=new THREE.MeshPhongMaterial({color:'#dff6ff',transparent:true,opacity:.7});jets.push(j)}
-// cathedral-like tower at plaza north
-box(14,16,10,'#fbf5ea',0,0,-50,{solid:1});box(6,12,6,'#fbf5ea',0,16,-50);roof(6.5,6.5,6,'#b5472a',0,28,-50);cyl(1.6,1.6,.4,'#f6c200',0,23,-46.8,20).rotation.x=Math.PI/2;
+// ---------- 駐車場・エントランス ----------
+for(let i=-5;i<=5;i++)for(const z of[225,245]){if(rnd()>.35)box(2,1.4,4,pick(['#ffffff','#c8102e','#222','#8aa','#e0a000']),i*10,0,z,{sink:0})}
+box(4,15,4,'#f6e7cf',-15,0,190,{solid:1});box(4,15,4,'#f6e7cf',15,0,190,{solid:1});box(34,4,4,'#c8102e',0,15,190);box(34,1.2,4.4,'#f6c200',0,17,190);
+for(const s of[-1,1]){cyl(.15,.15,8,'#ddd',s*15,19,190);box(4,2.4,.1,'#f6c200',s*15+2,24,190,{sink:0});box(4,.6,.12,'#c8102e',s*15+2,25.8,190,{sink:0});box(4,.6,.12,'#c8102e',s*15+2,24,190,{sink:0})}
+box(6,3,4,'#fbf5ea',-26,0,195,{solid:1});box(6,3,4,'#fbf5ea',26,0,195,{solid:1});
+// ---------- シウダード：エスパーニャ通り ----------
+for(let z=180;z>112;z-=13){house(-16,z,12,10,7+rnd()*5,'e');house(16,z,12,10,7+rnd()*5,'w')}
+// シベレス広場：女神の馬車と獅子の噴水
+cyl(14,14.5,1,'#d8c3a0',0,0,95,40);solids.push({x:0,z:95,hw:14,hd:14});
+const fw=cyl(13.3,13.3,.3,'#4fb6e8',0,.9,95,40);fw.material=new THREE.MeshPhongMaterial({color:'#4fb6e8',shininess:120});
+box(5,3,8,'#e9dcc4',0,1,95);box(4,1.2,4,'#d7c7a6',0,4,96);cyl(.9,1.2,3.6,'#d7c7a6',0,5.2,96.5);cyl(.7,.7,1.2,'#d7c7a6',0,8.8,96.5);
+for(const s of[-1,1]){box(1.6,2.2,4,'#c9b38c',s*1.4,4,91);box(1.3,1.4,1.4,'#c9b38c',s*1.4,6,89.4)}
+for(const s of[-1,1])cyl(1.5,1.5,.4,'#9c8155',s*2.8,2,95,16).rotation.z=Math.PI/2;
+const jets=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2;const j=cyl(.18,.18,3,'#bfe9ff',Math.cos(a)*9,1.1,95+Math.sin(a)*9,6);j.material=new THREE.MeshPhongMaterial({color:'#dff6ff',transparent:true,opacity:.7});jets.push(j)}
+for(const[x,z]of[[-24,108],[24,108],[-24,82],[24,82]])house(x,z,12,12,9,x<0?'e':'w');
+// マヨール広場：回廊に囲まれた広場とフェリペ3世騎馬像
+for(const[x,z,w,d]of[[-17,72,24,7],[17,72,24,7],[-17,18,24,7],[17,18,24,7],[-31,45,7,48],[31,45,7,48]]){
+ box(w,11,d,'#b3543a',x,0,z,{solid:1});box(w+1,1,d+1,'#5b3a2a',x,11,z);
+ const n=Math.round(Math.max(w,d)/4);for(let i=0;i<n;i++){const t=(i+.5)/n-.5;const ax=w>d?x+t*w:x+(x<0?1:-1)*(w/2+.05),az=w>d?z+(z>45?-1:1)*(d/2+.05):z+t*d;box(w>d?2:.2,3.4,w>d?.2:2,'#3b2a20',ax,0,az,{sink:0});box(w>d?1:.2,1.2,w>d?.2:1,'#e9e2d0',ax,6.5,az,{sink:0})}}
+for(const s of[-1,1])box(3,14,3,'#5b3a2a',s*27,0,72);roof(3.6,3.6,4,'#3a4a55',-27,14,72);roof(3.6,3.6,4,'#3a4a55',27,14,72);
+box(5,3,3,'#8d8576',0,0,45,{solid:1});box(4.6,1.8,1.6,'#3e3a33',0,3,45);box(.9,1.6,.9,'#3e3a33',0,4.4,46.5);
+for(const x of[-1.5,1.5])for(const z of[44.2,45.8])box(.4,1.8,.4,'#3e3a33',x,1.4+1.8,z,{sink:0});
+box(1,1.8,.8,'#3e3a33',0,4.8,44.6);cyl(.4,.4,.5,'#3e3a33',0,6.6,44.6);
+// アルカサルの戦い“アデランテ”（位置は推定）
+box(26,12,18,'#d8c3a0',-60,0,48,{solid:1});for(const[x,z]of[[-73,39],[-47,39],[-73,57],[-47,57]]){cyl(3,3,16,'#d0b98f',x,0,z,12);cone(3.6,6,'#3a4a55',x,16,z,12)}
+// ---------- ティエラ：コロシアム（サグントのローマ劇場イメージ） ----------
+const colo=new THREE.Group();colo.position.set(0,H(0,-10),-10);S.add(colo);
+for(let r=0;r<7;r++){const g=new THREE.Mesh(new THREE.CylinderGeometry(30-r*2.4,30-r*2.4,1.2+r*1.2,40,1,false,Math.PI/2,Math.PI),mat(r%2?'#d6c19a':'#cbb58c'));g.position.y=(1.2+r*1.2)/2;g.castShadow=g.receiveShadow=true;colo.add(g)}
+for(let i=0;i<=12;i++){const a=Math.PI/2+i/12*Math.PI;const p=new THREE.Mesh(new THREE.BoxGeometry(2,12,2),mat('#c2ab80'));p.position.set(Math.sin(a)*31,6,Math.cos(a)*31);p.castShadow=true;colo.add(p)}
+const st=new THREE.Mesh(new THREE.BoxGeometry(30,1.5,10),mat('#a68d66'));st.position.set(0,.75,6);colo.add(st);
+const sc=new THREE.Mesh(new THREE.BoxGeometry(32,10,2),mat('#e2d2b0'));sc.position.set(0,5,12);sc.castShadow=true;colo.add(sc);
+colo.rotation.y=Math.PI;solids.push({x:0,z:-1,hw:33,hd:16});
+// サンタクルス通り：白壁・カラフルな扉・絵皿
+for(let z=-30;z>-140;z-=12){house(-46,z,11,9,6+rnd()*3,'e',{white:1,plates:1});house(-26,z,11,9,6+rnd()*3,'w',{white:1,plates:1})}
+for(let z=-30;z>-140;z-=24)box(20,.3,.3,'#7a5a3a',-36,8,z,{sink:0});
+// ハビエル城博物館（高台）
+const CX=-125,CZ=-122;
+box(44,11,36,'#d9c7a4',CX,0,CZ,{solid:1});
+for(const[x,z]of[[-22,-18],[22,-18],[-22,18],[22,18]]){cyl(5,5.6,19,'#d2bf98',CX+x,0,CZ+z,20);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;box(1.4,1.6,1.4,'#d2bf98',CX+x+Math.cos(a)*4.6,19,CZ+z+Math.sin(a)*4.6)}}
+box(16,28,16,'#cdb68c',CX,0,CZ);for(let i=-1;i<=1;i++){box(2,2,2,'#cdb68c',CX+i*6,28,CZ-7);box(2,2,2,'#cdb68c',CX+i*6,28,CZ+7)}
+cyl(.12,.12,8,'#555',CX,28,CZ);box(4,2.4,.1,'#f6c200',CX+2,33.6,CZ,{sink:0});box(4,.6,.12,'#c8102e',CX+2,35.4,CZ,{sink:0});box(4,.6,.12,'#c8102e',CX+2,33.6,CZ,{sink:0});
+for(let i=-5;i<=5;i++)box(2,2,2,'#d9c7a4',CX+i*4,11,CZ+18);
+box(7,7,1,'#4b2e1a',CX+22.4,0,CZ,{ry:Math.PI/2,sink:0});
+// 太陽の洞窟
+for(const[x,z,r,h]of[[-78,-150,16,16],[-92,-160,14,13],[-68,-172,11,10],[-95,-140,12,12]]){cone(r,h,'#a57a52',x,-3,z,8,rnd());solids.push({x,z,hw:r*.75,hd:r*.75})}
+box(8,8,2,'#2a1a10',-62,0,-160,{ry:Math.PI/2,sink:0});cyl(2.4,2.4,.4,'#f6c200',-61,10,-160,20).rotation.z=Math.PI/2;
+// グランモンセラー＆スプラッシュモンセラー
+const rocks=[[60,-118,26,44],[82,-105,18,34],[45,-95,15,28],[75,-135,16,30],[95,-125,12,22]];
+rocks.forEach(([x,z,r,h],i)=>{cone(r,h,i%2?'#c79c6e':'#b88a5c',x,-2,z,7,rnd()*3);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;cone(r*.18,h*.35,'#d1a97c',x+Math.cos(a)*r*.55,h*.25,z+Math.sin(a)*r*.55,5,a)}solids.push({x,z,hw:r*.8,hd:r*.8})});
+const gp=[];for(let i=0;i<70;i++){const t=i/70*Math.PI*2;const x=68+Math.cos(t)*48+Math.sin(t*3)*6,z=-115+Math.sin(t)*36;gp.push(new THREE.Vector3(x,H(x,z)+5+Math.abs(Math.sin(t*2.5))*20,z))}
+const gcur=new THREE.CatmullRomCurve3(gp,true);
+const gt=new THREE.Mesh(new THREE.TubeGeometry(gcur,350,.8,8,true),mat('#6b3b1f'));gt.castShadow=true;S.add(gt);
+for(let i=0;i<35;i++){const p=gcur.getPoint(i/35);cyl(.4,.5,p.y-H(p.x,p.z),'#4a2a14',p.x,0,p.z,6)}
+const gtrain=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.4,2.8),mat(i?'#e0a000':'#6b3b1f'));c.position.z=i*3.1;c.castShadow=true;gtrain.add(c)}S.add(gtrain);
+const fl=[[30,-70,1],[35,-92,14],[48,-112,24],[62,-92,24],[66,-72,6],[55,-58,1]].map(([x,z,y])=>new THREE.Vector3(x,H(x,z)+y,z));
+const fcur=new THREE.CatmullRomCurve3(fl);const fmat=new THREE.MeshPhongMaterial({color:'#4fb6e8',transparent:true,opacity:.85,shininess:100});
+S.add(new THREE.Mesh(new THREE.TubeGeometry(fcur,120,1.6,10,false),fmat));
+cyl(10,10,.3,'#4fb6e8',52,.2,-54,24).material=fmat;
+const boat=new THREE.Mesh(new THREE.BoxGeometry(2,1.2,4),mat('#8b5a2b'));boat.castShadow=true;S.add(boat);
+// アイアンブル（屋内コースター）
+box(34,14,26,'#5a4a42',20,0,-140,{solid:1});box(35,2,27,'#3a2e28',20,14,-140);
+for(const s of[-1,1]){const h=cone(1.2,7,'#f3ead8',20+s*6,17,-127,8,0);h.rotation.z=-s*.9}
+box(16,6,1,'#2a1f1a',20,16,-126.8,{sink:0});
+// ---------- マール：コロンブス広場 ----------
+cyl(4,4.5,3,'#c9b38c',0,0,-195,8);cyl(1.4,1.8,26,'#6e6a5e',0,3,-195,12);cyl(2.2,1.4,2,'#b08d3a',0,29,-195,12);cyl(.7,.9,4,'#3e3a33',0,31,-195,8);solids.push({x:0,z:-195,hw:4.5,hd:4.5});
+const galleon=new THREE.Group();galleon.position.set(55,H(55,-205)+.5,-205);S.add(galleon);
+{const hull=new THREE.Mesh(new THREE.BoxGeometry(9,5,28),mat('#6b4423'));hull.position.y=2.5;galleon.add(hull);const st2=new THREE.Mesh(new THREE.BoxGeometry(8,4,7),mat('#7c5230'));st2.position.set(0,6.5,10);galleon.add(st2);
+ for(const[z,h]of[[-7,20],[2,24],[9,16]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,h),mat('#4a2f18'));m.position.set(0,5+h/2,z);galleon.add(m);const s=new THREE.Mesh(new THREE.BoxGeometry(9,h*.45,.2),mat('#fbf5ea'));s.position.set(0,5+h*.55,z);galleon.add(s);const cr=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,.25),mat('#c8102e'));cr.position.set(0,5+h*.55,z-.15);galleon.add(cr)}
+ galleon.traverse(o=>o.castShadow=true)}solids.push({x:55,z:-205,hw:6,hd:16});
+// ドンキホーテ冒険の旅（位置は推定）
+box(24,11,18,'#f3dcc0',-40,0,-195,{solid:1});roof(25,19,4,'#b5472a',-40,11,-195);
+for(let i=0;i<4;i++){const a=i/4*Math.PI*2;box(1,9,4,'#fff',-40+Math.cos(a)*5,15,-205,{sink:0}).rotation.y=a}
+for(const x of[-25,-5,15,35])house(x,-160,10,9,6,-1);
+// ---------- フィエスタ広場 ----------
+// ピレネー（インバーテッドコースター）
+const pp=[];for(let i=0;i<90;i++){const t=i/90*Math.PI*2;const x=115+Math.cos(t)*48+Math.cos(t*3)*8,z=-20+Math.sin(t)*38;pp.push(new THREE.Vector3(x,H(x,z)+16+Math.sin(t*2)*9+(Math.sin(t)>.55?16:0),z))}
+const pcur=new THREE.CatmullRomCurve3(pp,true);
+const track=new THREE.Mesh(new THREE.TubeGeometry(pcur,450,.9,8,true),mat('#f6c200'));track.castShadow=true;S.add(track);
+for(let i=0;i<45;i++){const p=pcur.getPoint(i/45);const gy=H(p.x,p.z);cyl(.5,.6,p.y-gy,'#1f5fa8',p.x,0,p.z,8);box(3,.4,.4,'#1f5fa8',p.x,p.y-gy+.6,p.z,{sink:0});solids.push({x:p.x,z:p.z,hw:1,hd:1})}
+const lp=new THREE.Mesh(new THREE.TorusGeometry(13,.9,8,40),mat('#f6c200'));lp.position.set(165,H(165,-20)+20,-20);lp.rotation.y=Math.PI/2;lp.castShadow=true;S.add(lp);
+cyl(.6,.6,21,'#1f5fa8',165,0,-7,8);cyl(.6,.6,21,'#1f5fa8',165,0,-33,8);
+const train=new THREE.Group();for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.4,3),mat(i?'#1f5fa8':'#c8102e'));c.position.set(0,-1.8,i*3.4);c.castShadow=true;train.add(c)}S.add(train);
+box(18,6,10,'#fbf5ea',80,0,-50,{solid:1});roof(19,11,3,'#c4532d',80,6,-50);
+// スウィングサンタマリア
+const swing=new THREE.Group();swing.position.set(85,H(85,45)+16,45);S.add(swing);
+{const hull=new THREE.Mesh(new THREE.BoxGeometry(5,3,16),mat('#7c4a24'));hull.position.y=-12;swing.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,8),mat('#4a2f18'));mast.position.y=-7;swing.add(mast);const sl=new THREE.Mesh(new THREE.BoxGeometry(.2,4,4),mat('#fbf5ea'));sl.position.y=-6.5;swing.add(sl);for(const z of[-5,5]){const a=new THREE.Mesh(new THREE.BoxGeometry(.4,12,.4),mat('#888'));a.position.set(0,-6,z);swing.add(a)}swing.traverse(o=>o.castShadow=true)}
+for(const s of[-1,1])for(const z of[-6,6]){const l=box(.8,18,.8,'#c8102e',85+s*3,0,45+z,{sink:0});l.rotation.z=s*.18}
+box(8,1,16,'#c8102e',85,16,45,{sink:0});solids.push({x:85,z:45,hw:5,hd:10});
+// アミーゴバルーン
+cyl(1,1.4,14,'#f6c200',125,0,60,12);const balloons=new THREE.Group();balloons.position.set(125,H(125,60),60);S.add(balloons);
+for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const b=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,12),mat(['#c8102e','#f6c200','#1f5fa8','#e0457b','#2e8b57','#ff7a1a'][i]));b.scale.y=1.2;b.position.set(Math.cos(a)*9,9,Math.sin(a)*9);b.castShadow=true;b.userData.b=1;balloons.add(b);const bk=new THREE.Mesh(new THREE.BoxGeometry(1.4,1,1.4),mat('#8b5a2b'));bk.position.set(Math.cos(a)*9,5.4,Math.sin(a)*9);balloons.add(bk);const arm=new THREE.Mesh(new THREE.BoxGeometry(9,.3,.3),mat('#ddd'));arm.position.set(Math.cos(a)*4.5,12.5,Math.sin(a)*4.5);arm.rotation.y=-a;balloons.add(arm)}
+solids.push({x:125,z:60,hw:3,hd:3});
+// キディモンセラー
+const kp=[];for(let i=0;i<30;i++){const t=i/30*Math.PI*2;const x=130+Math.cos(t)*12,z=20+Math.sin(t)*7;kp.push(new THREE.Vector3(x,H(x,z)+2+Math.sin(t*2)*1.5,z))}
+const kcur=new THREE.CatmullRomCurve3(kp,true);S.add(new THREE.Mesh(new THREE.TubeGeometry(kcur,120,.4,6,true),mat('#2e8b57')));
+const ktr=new THREE.Mesh(new THREE.BoxGeometry(1.4,1,4),mat('#ff7a1a'));ktr.castShadow=true;S.add(ktr);
+cone(5,8,'#c79c6e',130,0,20,7);solids.push({x:130,z:20,hw:14,hd:9});
+// フィエスタトレイン
+const tp=[];for(let i=0;i<40;i++){const t=i/40*Math.PI*2;const x=100+Math.cos(t)*38,z=40+Math.sin(t)*26;tp.push(new THREE.Vector3(x,H(x,z)+.15,z))}
+const tcur=new THREE.CatmullRomCurve3(tp,true);S.add(new THREE.Mesh(new THREE.TubeGeometry(tcur,200,.25,4,true),mat('#555')));
+const ftrain=[];for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2,2,3.6),mat(i?'#f6c200':'#c8102e'));c.castShadow=true;S.add(c);ftrain.push(c)}
+for(let i=0;i<6;i++)house(70+i*16,98,12,9,6,-1);
+// ---------- パーク外：ホテル・温泉 ----------
+box(60,20,16,'#fbf5ea',150,0,190,{solid:1});roof(61,17,4,'#b5472a',150,20,190);box(16,28,16,'#fbf5ea',150,0,190);roof(17,17,7,'#c4532d',150,28,190);
+for(let x=-26;x<=26;x+=5)for(let y=4;y<18;y+=5)box(2,2.6,.2,'#2d5d8a',150+x,y,181.9,{sink:0});
+box(30,6,22,'#e8d2b5',195,0,140,{solid:1});roof(31,23,3,'#8a5a3a',195,6,140);
+for(let i=0;i<3;i++){const s=add(new THREE.Mesh(new THREE.SphereGeometry(2,10,8),new THREE.MeshLambertMaterial({color:'#fff',transparent:true,opacity:.35})),180+i*3,9+i*2,135);s.castShadow=false}
 
-// castle (west)
-const CX=-115,CZ=-15;
-box(44,10,36,'#d9c7a4',CX,0,CZ,{solid:1});
-for(const[x,z]of[[-22,-18],[22,-18],[-22,18],[22,18]]){cyl(5,5.6,18,'#d2bf98',CX+x,0,CZ+z,20);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;box(1.4,1.6,1.4,'#d2bf98',CX+x+Math.cos(a)*4.6,18,CZ+z+Math.sin(a)*4.6)}}
-box(16,26,16,'#cdb68c',CX,0,CZ);for(let i=-1;i<=1;i++){box(2,2,2,'#cdb68c',CX+i*6,26,CZ-7);box(2,2,2,'#cdb68c',CX+i*6,26,CZ+7)}
-box(4,26,.4,'#c8102e',CX,30,CZ-.2).scale.set(1,.12,1);cyl(.12,.12,8,'#555',CX,26,CZ);box(4,2.4,.1,'#f6c200',CX+2,31.6,CZ);
-for(let i=-5;i<=5;i++)box(2,2,2,'#d9c7a4',CX+i*4,10,CZ+18);
-box(6,7,1,'#4b2e1a',CX+22.4,0,CZ).rotation.y=Math.PI/2;
-pave(30,14,'#dcc39a',CX+37,CZ);
+// 植栽
+function palm(x,z){const h=7+rnd()*4;cyl(.35,.55,h,'#8a6a45',x,0,z,6);const y0=H(x,z)+h;for(let i=0;i<6;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(.9,6,4),mat('#3f9a3a'));l.position.set(x,y0,z);l.rotation.set(Math.PI/2.6,i/6*Math.PI*2,0,'YXZ');l.translateY(2.6);l.castShadow=true;S.add(l)}}
+function tree(x,z){cyl(.4,.5,3,'#6b4a2b',x,0,z,6);const b=add(new THREE.Mesh(new THREE.SphereGeometry(2.6+rnd(),8,6),mat(pick(['#4f9e3f','#5aa84a','#3d8a37']))),x,5,z);b.receiveShadow=false}
+for(let z=185;z>120;z-=16){palm(-7,z);palm(7,z)}
+for(let i=0;i<10;i++){const a=i/10*Math.PI*2;palm(Math.cos(a)*20,95+Math.sin(a)*20)}
+for(let x=-50;x<=50;x+=20)palm(x,-212);
+for(let i=0;i<220;i++){const x=(rnd()-.5)*500,z=(rnd()-.5)*440;if(z<-220||pave(x,z)||Math.abs(x)<60&&z>-30&&z<130)continue;if(solids.some(s=>Math.abs(x-s.x)<s.hw+3&&Math.abs(z-s.z)<s.hd+3))continue;tree(x,z)}
 
-// Pyrenees-style coaster (east)
-const pts=[];for(let i=0;i<80;i++){const t=i/80*Math.PI*2;pts.push(new THREE.Vector3(105+Math.cos(t)*42+Math.cos(t*3)*8,18+Math.sin(t*2)*12+(Math.sin(t)>.6?14:0),-55+Math.sin(t)*30))}
-const curve=new THREE.CatmullRomCurve3(pts,true);
-const track=new THREE.Mesh(new THREE.TubeGeometry(curve,400,.9,8,true),mat('#f6c200'));track.castShadow=true;S.add(track);
-for(let i=0;i<40;i++){const p=curve.getPoint(i/40);const h=p.y;cyl(.5,.6,h,'#c8102e',p.x,0,p.z,8)}
-const loop=new THREE.Mesh(new THREE.TorusGeometry(12,.9,8,40),mat('#f6c200'));loop.position.set(150,20,-55);loop.rotation.y=Math.PI/2;loop.castShadow=true;S.add(loop);
-cyl(.6,.6,20,'#c8102e',150,0,-43,8);cyl(.6,.6,20,'#c8102e',150,0,-67,8);
-const train=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.6,3),mat(i?'#1f5fa8':'#c8102e'));c.position.z=i*3.4;c.castShadow=true;train.add(c)}S.add(train);
-house(80,-18,16,10,6);solids.push({x:105,z:-55,hw:30,hd:20});
-
-// mountain coaster area (north)
-const mt=new THREE.Mesh(new THREE.ConeGeometry(34,46,9),mat('#b49373'));mt.position.set(-20,23,-125);mt.castShadow=mt.receiveShadow=true;S.add(mt);solids.push({x:-20,z:-125,hw:30,hd:30});
-const mt2=new THREE.Mesh(new THREE.ConeGeometry(22,32,7),mat('#a5846a'));mt2.position.set(18,16,-135);mt2.castShadow=true;S.add(mt2);solids.push({x:18,z:-135,hw:18,hd:18});
-const p2=[];for(let i=0;i<60;i++){const t=i/60*Math.PI*2;p2.push(new THREE.Vector3(-2+Math.cos(t)*44,6+Math.abs(Math.sin(t*2))*18,-128+Math.sin(t)*30))}
-const t2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p2,true),300,.8,8,true),mat('#6b3b1f'));t2.castShadow=true;S.add(t2);
-for(let i=0;i<30;i++){const p=p2[i*2];cyl(.4,.5,p.y,'#4a2a14',p.x,0,p.z,6)}
-
-// hotel & spa (south-east)
-box(70,22,18,'#fbf5ea',125,0,95,{solid:1});roof(71,19,5,'#b5472a',125,22,95);box(18,30,18,'#fbf5ea',125,0,95);roof(19,19,8,'#c4532d',125,30,95);
-for(let x=-30;x<=30;x+=5)for(let y=4;y<20;y+=5)box(2,2.6,.2,'#2d5d8a',125+x,y,85.9);
-box(30,6,20,'#e8d2b5',120,0,135,{solid:1});roof(31,21,3,'#8a5a3a',120,6,135);
-const pool=new THREE.Mesh(new THREE.PlaneGeometry(24,12),new THREE.MeshPhongMaterial({color:'#45c3e6',shininess:120}));pool.rotation.x=-Math.PI/2;pool.position.set(150,.08,130);S.add(pool);
-
-// ferris-ish wheel & carousel (west south)
-const wheel=new THREE.Group();wheel.position.set(-90,26,80);S.add(wheel);
-wheel.add(new THREE.Mesh(new THREE.TorusGeometry(20,.5,8,48),mat('#ffffff')));
-for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const sp=new THREE.Mesh(new THREE.BoxGeometry(.3,20,.3),mat('#ffffff'));sp.position.set(Math.cos(a)*10,Math.sin(a)*10,0);sp.rotation.z=a-Math.PI/2;wheel.add(sp);
-  const gd=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.4,2.4),mat(['#c8102e','#f6c200','#1f5fa8','#e0457b'][i%4]));gd.userData.a=a;wheel.add(gd)}
-wheel.rotation.y=Math.PI/2;
-for(const s of[-1,1]){const l=box(.8,28,.8,'#ddd',-90,0,80+s*6);l.rotation.x=s*.2}
-solids.push({x:-90,z:80,hw:4,hd:8});
-const car=new THREE.Group();car.position.set(-55,0,110);S.add(car);
-const cb=new THREE.Mesh(new THREE.CylinderGeometry(10,10,1,24),mat('#f6c200'));cb.position.y=.5;car.add(cb);
-const ct=new THREE.Mesh(new THREE.ConeGeometry(11,5,24),mat('#c8102e'));ct.position.y=9;car.add(ct);
-for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6.5),mat('#eee'));pole.position.set(Math.cos(a)*7,4,Math.sin(a)*7);car.add(pole);const h=new THREE.Mesh(new THREE.BoxGeometry(1,1.4,2.4),mat('#fff'));h.position.set(Math.cos(a)*7,2.5,Math.sin(a)*7);h.rotation.y=-a;car.add(h)}
-solids.push({x:-55,z:110,hw:11,hd:11});
-for(let i=0;i<6;i++)house(-60-i*14*(i%2?0:0)-(i%3)*15,25+Math.floor(i/3)*20,11,10,6+rnd()*3);
-
-// trees & palms
-function palm(x,z){const h=7+rnd()*4;const t=cyl(.35,.55,h,'#8a6a45',x,0,z,6);for(let i=0;i<6;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(.9,6,4),mat('#3f9a3a'));l.position.set(x,h,z);l.rotation.set(Math.PI/2.6,i/6*Math.PI*2,0,'YXZ');l.translateY(2.6);l.castShadow=true;S.add(l)}}
-function tree(x,z){cyl(.4,.5,3,'#6b4a2b',x,0,z,6);const b=new THREE.Mesh(new THREE.SphereGeometry(2.6+rnd(),8,6),mat(['#4f9e3f','#5aa84a','#3d8a37'][Math.floor(rnd()*3)]));b.position.set(x,5,z);b.castShadow=true;S.add(b)}
-for(let z=160;z>50;z-=20){palm(-9,z);palm(9,z)}
-for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;palm(Math.cos(a)*24,Math.sin(a)*24)}
-for(let i=0;i<120;i++){const x=(rnd()-.5)*420,z=(rnd()-.5)*380;if(Math.abs(x)<70&&Math.abs(z)<180)continue;if(solids.some(s=>Math.abs(x-s.x)<s.hw+3&&Math.abs(z-s.z)<s.hd+3))continue;tree(x,z)}
-
-// landmarks
+// ---------- 名所データ ----------
 const L=[
- {n:'エントランス',x:0,z:170,y:24,d:'スペインの国旗色のゲートからパークへ。まっすぐ北へ進むと広場です。'},
- {n:'メインストリート',x:0,z:100,y:14,d:'白壁とテラコッタ屋根の街並み。窓辺には花とバルコニー。'},
- {n:'中央広場と噴水',x:0,z:0,y:12,d:'アーケードに囲まれた広場。噴水のまわりはパレードやショーの舞台にも。'},
- {n:'お城（博物館）',x:CX,z:CZ,y:40,d:'スペインの古城をモデルにした城。中は博物館として見学できるイメージ。'},
- {n:'絶叫コースター',x:105,z:-55,y:46,d:'足ぶらりで宙返りする大型コースター。黄色いレールが目印。'},
- {n:'岩山のコースター',x:-10,z:-125,y:52,d:'岩山の谷間を駆けぬける木目調コースター。'},
- {n:'観覧車',x:-90,z:80,y:52,d:'パーク全体と英虞湾の海を見わたせます。'},
- {n:'メリーゴーラウンド',x:-55,z:110,y:16,d:'赤い屋根の回転木馬。小さな子どもも一緒に。'},
- {n:'ホテル',x:125,z:95,y:44,d:'パークに隣接するスペイン風ホテル。'},
- {n:'温泉・スパ',x:120,z:135,y:14,d:'ひと休みにぴったりの湯どころ。'},
- {n:'海辺の展望',x:0,z:-215,y:6,d:'北の海を眺めるビューポイント。'}
+ {n:'エントランス',a:'out',x:0,z:190,y:28,d:'パークの入口。ここから北へ、エスパーニャ通り→シベレス広場→マヨール広場と進みます。'},
+ {n:'駐車場',a:'out',x:0,z:238,y:6,d:'車で来たらここから。'},
+ {n:'エスパーニャ通り',a:'ciudad',x:0,z:150,y:15,d:'入口からまっすぐ延びる、スペインの街並みの通り。'},
+ {n:'シベレス広場',a:'ciudad',x:0,z:95,y:14,d:'マドリードのシベレス噴水を思わせる広場。ストリートミュージカルの舞台にも。'},
+ {n:'マヨール広場',a:'ciudad',x:0,z:45,y:12,d:'回廊に囲まれた大広場。中央にはフェリペ3世の騎馬像。'},
+ {n:'アルカサルの戦い“アデランテ”',a:'ciudad',x:-60,z:48,y:24,d:'ライド型シューティング（4歳以上）。※場所は推定'},
+ {n:'コロシアム',a:'tierra',x:0,z:-10,y:16,d:'パークのほぼ中央。サグントのローマ劇場がモチーフで、ショーを上演。'},
+ {n:'サンタクルス通り',a:'tierra',x:-36,z:-80,y:14,d:'白壁にカラフルな扉と絵皿。コロシアムの左手から奥へ下っていく路地。'},
+ {n:'ハビエル城博物館',a:'tierra',x:CX,z:CZ,y:42,d:'スペインの古城を再現した博物館。中世の城の居間などを見学。'},
+ {n:'太陽の洞窟',a:'tierra',x:-70,z:-160,y:18,d:'コロンブス広場からハビエル城方面へ上がるルート。エスカレーターあり。'},
+ {n:'グランモンセラー',a:'tierra',x:60,z:-118,y:50,d:'モンセラー山がモチーフの岩山を走るコースター。全長815m、開業当初からの名物。'},
+ {n:'スプラッシュモンセラー',a:'tierra',x:52,z:-58,y:10,d:'岩山から水しぶきを上げて落ちる急流すべり。'},
+ {n:'アイアンブル',a:'tierra',x:20,z:-140,y:22,d:'暗闇を猛スピードで走るインドアコースター。'},
+ {n:'コロンブス広場',a:'mar',x:0,z:-195,y:40,d:'パークの最奥。中央からは下り坂。海を感じるエリア。'},
+ {n:'ドンキホーテ冒険の旅',a:'mar',x:-40,z:-195,y:22,d:'空飛ぶガレオン船で名作の世界を旅するファミリー向けライド。※場所は推定'},
+ {n:'ピレネー',a:'fiesta',x:115,z:-20,y:48,d:'足ぶらりのインバーテッドコースター。最高時速100km、全長1234m。'},
+ {n:'スウィングサンタマリア',a:'fiesta',x:85,z:45,y:26,d:'大航海時代のサンタマリア号がモチーフの大きく揺れる船。'},
+ {n:'アミーゴバルーン',a:'fiesta',x:125,z:60,y:22,d:'気球に乗って、風を感じる空中散歩。'},
+ {n:'キディモンセラー',a:'fiesta',x:130,z:20,y:12,d:'子ども向けのコースター。コースターデビューに。'},
+ {n:'フィエスタトレイン',a:'fiesta',x:100,z:66,y:8,d:'フィエスタ広場をめぐるかわいい汽車。'},
+ {n:'ホテル志摩スペイン村',a:'out',x:150,z:190,y:40,d:'パークに隣接するスペイン風ホテル。'},
+ {n:'天然温泉 ひまわりの湯',a:'out',x:195,z:140,y:14,d:'遊んだあとにひと休みできる温泉施設。'}
 ];
-const lab=$('labels');L.forEach(l=>{const e=document.createElement('div');e.className='lbl';e.textContent=l.n;lab.appendChild(e);l.el=e});
+const lab=$('labels'),sel=$('sel');
+L.forEach((l,i)=>{const e=document.createElement('div');e.className='lbl';e.textContent=l.n;e.style.background=AREA[l.a][1];lab.appendChild(e);l.el=e;l.gy=H(l.x,l.z);
+ const o=document.createElement('option');o.value=i;o.textContent=l.n;sel.appendChild(o)});
+$('leg').innerHTML=['ciudad','tierra','mar','fiesta'].map(k=>`<span><i style="background:${AREA[k][1]}"></i>${AREA[k][0].split('（')[0]}</span>`).join('');
 
-// player
-const P={x:0,z:185,yaw:Math.PI,pitch:-.05,h:1.7};// yaw: PI = facing -z (north)
-const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
+// ---------- プレイヤー ----------
+const P={x:0,z:205,yaw:Math.PI,pitch:-.05,h:1.7};
+const keys={};addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
 let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;P.yaw-=(e.clientX-drag.x)*.005;P.pitch=Math.max(-1.2,Math.min(1,P.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
@@ -181,49 +277,50 @@ const pad=$('pad'),knob=$('knob');let joy={x:0,y:0},pid=null;
 function padMove(e){const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-65,dy=e.clientY-r.top-65;const m=Math.hypot(dx,dy);if(m>45){dx*=45/m;dy*=45/m}knob.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/45,y:dy/45}}
 pad.addEventListener('pointerdown',e=>{pid=e.pointerId;pad.setPointerCapture(pid);padMove(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)padMove(e)});
 const padEnd=()=>{pid=null;joy={x:0,y:0};knob.style.transform=''};pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',padEnd);
-
+const collide=(x,z)=>solids.some(s=>s.ry?Math.abs(x-s.x)<s.hd&&Math.abs(z-s.z)<s.hw:Math.abs(x-s.x)<s.hw&&Math.abs(z-s.z)<s.hd);
 let dusk=false,aerial=false;
-$('bTime').onclick=()=>{dusk=!dusk;const c=new THREE.Color(dusk?'#f29a6b':'#8fd3ff');S.background=c;S.fog.color=c;sun.color.set(dusk?'#ffb070':'#fff6e0');sun.intensity=dusk?.7:.95;sun.position.set(dusk?-160:120,dusk?50:180,dusk?40:80);hemi.intensity=dusk?.55:.75;document.body.style.background=c.getStyle();$('bTime').textContent=dusk?'昼にもどす':'夕焼けにする'};
-$('bWarp').onclick=()=>{P.x=0;P.z=185;P.yaw=Math.PI;P.pitch=-.05};
+function warp(x,z,r0=14){for(let r=r0;r<110;r+=2)for(let a=0;a<8;a++){const an=a*Math.PI/4+Math.PI/2,tx=x+Math.cos(an)*r,tz=z+Math.sin(an)*r;if(!collide(tx,tz)&&tz>-222&&Math.abs(tx)<240&&tz<250){P.x=tx;P.z=tz;if(r>0)P.yaw=Math.atan2(x-tx,z-tz);P.pitch=r>30?.12:.02;return}}}
+sel.onchange=()=>{if(sel.value==='')return;const l=L[+sel.value];warp(l.x,l.z);sel.value='';if(aerial)$('bView').click();sel.blur()};
+$('bTime').onclick=()=>{dusk=!dusk;const c=new THREE.Color(dusk?'#f29a6b':'#8fd3ff');S.background=c;S.fog.color=c;sun.color.set(dusk?'#ffb070':'#fff6e0');sun.intensity=dusk?.7:.95;sun.position.set(dusk?-180:120,dusk?60:200,dusk?40:80);hemi.intensity=dusk?.55:.75;document.body.style.background=c.getStyle();$('bTime').textContent=dusk?'昼にもどす':'夕焼けにする'};
 $('bView').onclick=()=>{aerial=!aerial;$('bView').textContent=aerial?'地上にもどる':'空から見る'};
-const collide=(x,z)=>solids.some(s=>Math.abs(x-s.x)<s.hw&&Math.abs(z-s.z)<s.hd);
 
-// minimap
-const mm=$('mm').getContext('2d');const MS=300/440;const mx=x=>150+x*MS,mz=z=>150+(z+10)*MS;
-const base=document.createElement('canvas');base.width=base.height=300;{const b=base.getContext('2d');b.fillStyle='#8cc66a';b.fillRect(0,0,300,300);b.fillStyle='#2a8fc4';b.fillRect(0,0,300,mz(-220));
- b.fillStyle='#ecd6ae';[[0,85,24,170],[0,0,70,70],[-60,0,120,14],[60,0,120,14],[0,-60,14,110],[95,45,14,90]].forEach(([x,z,w,d])=>b.fillRect(mx(x-w/2),mz(z-d/2),w*MS,d*MS));
- b.fillStyle='#c4532d';solids.forEach(s=>b.fillRect(mx(s.x-s.hw),mz(s.z-s.hd),s.hw*2*MS,s.hd*2*MS));
- b.strokeStyle='#f6c200';b.lineWidth=3;b.beginPath();pts.forEach((p,i)=>i?b.lineTo(mx(p.x),mz(p.z)):b.moveTo(mx(p.x),mz(p.z)));b.closePath();b.stroke();
- b.fillStyle='#fff';b.strokeStyle='#c8102e';b.lineWidth=2;L.forEach(l=>{b.beginPath();b.arc(mx(l.x),mz(l.z),4,0,7);b.fill();b.stroke()})}
-function drawMini(){mm.drawImage(base,0,0);mm.save();mm.translate(mx(P.x),mz(P.z));mm.rotate(-P.yaw+Math.PI);mm.fillStyle='#c8102e';mm.strokeStyle='#fff';mm.lineWidth=2;mm.beginPath();mm.moveTo(0,-10);mm.lineTo(7,7);mm.lineTo(0,3);mm.lineTo(-7,7);mm.closePath();mm.fill();mm.stroke();mm.restore()}
+// ミニマップ（路面色から描く）
+const mm=$('mm').getContext('2d');const MR=320,MW=440,ms=MR/MW,mx=x=>MR/2+x*ms,mz=z=>MR/2+(z-5)*ms;
+const base=document.createElement('canvas');base.width=base.height=MR;{const b=base.getContext('2d'),img=b.createImageData(MR,MR),c=new THREE.Color();
+ for(let j=0;j<MR;j++)for(let i=0;i<MR;i++){const x=(i-MR/2)/ms,z=(j-MR/2)/ms+5;const p=z<-224?(z<-228?'#2a8fc4':'#ead9b0'):pave(x,z);c.set(p||'#8cc66a');img.data.set([c.r*255,c.g*255,c.b*255,255],(j*MR+i)*4)}
+ b.putImageData(img,0,0);b.fillStyle='#b5472a';solids.forEach(s=>{if(s.hw<1.5)return;const w=s.ry?s.hd:s.hw,d=s.ry?s.hw:s.hd;b.fillRect(mx(s.x-w),mz(s.z-d),w*2*ms,d*2*ms)});
+ b.lineWidth=2.5;[[pcur,'#f6c200'],[gcur,'#6b3b1f'],[tcur,'#555']].forEach(([cu,col])=>{b.strokeStyle=col;b.beginPath();cu.getPoints(120).forEach((p,i)=>i?b.lineTo(mx(p.x),mz(p.z)):b.moveTo(mx(p.x),mz(p.z)));b.stroke()});
+ L.forEach(l=>{b.fillStyle=AREA[l.a][1];b.strokeStyle='#fff';b.lineWidth=1.5;b.beginPath();b.arc(mx(l.x),mz(l.z),4,0,7);b.fill();b.stroke()})}
+function drawMini(){mm.drawImage(base,0,0);mm.save();mm.translate(mx(P.x),mz(P.z));mm.rotate(-P.yaw+Math.PI);mm.fillStyle='#c8102e';mm.strokeStyle='#fff';mm.lineWidth=2;mm.beginPath();mm.moveTo(0,-11);mm.lineTo(8,8);mm.lineTo(0,3);mm.lineTo(-8,8);mm.closePath();mm.fill();mm.stroke();mm.restore()}
+$('mm').addEventListener('click',e=>{const r=e.target.getBoundingClientRect();const i=(e.clientX-r.left)/r.width*MR,j=(e.clientY-r.top)/r.height*MR;warp((i-MR/2)/ms,(j-MR/2)/ms+5,0)});
 
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-const v=new THREE.Vector3();let last=performance.now(),tt=0,near=null;
+const v=new THREE.Vector3();let last=performance.now(),tt=0,near=null,curA='';
+function ride(obj,cu,u,dy=0){u=((u%1)+1)%1;const p=cu.getPointAt(u),q=cu.getPointAt((u+.004)%1);obj.position.set(p.x,p.y+dy,p.z);obj.lookAt(q.x,q.y+dy,q.z)}
 function frame(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;tt+=dt;
- let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
- const turn=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0)-joy.x*.6;P.yaw+=turn*dt*1.8;
- const sp=(keys.ShiftLeft||keys.ShiftRight?16:7)*(aerial?3:1)*dt;
- const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);
- const nx=P.x+(sx*f-cz*s)*sp,nz=P.z+(cz*f+sx*s)*sp;
- const lim=(a,m)=>Math.max(-m,Math.min(m,a));
- if(aerial||!collide(nx,P.z))P.x=lim(nx,210);if(aerial||!collide(P.x,nz))P.z=lim(nz,200);if(P.z<-215&&!aerial)P.z=-215;
- const bob=(f||s)&&!aerial?Math.sin(tt*10)*.06:0;
- cam.position.set(P.x,aerial?120:P.h+bob,P.z+(aerial?0:0));
- const pitch=aerial?-1.1:P.pitch;
- cam.lookAt(P.x+Math.sin(P.yaw)*Math.cos(pitch)*10,cam.position.y+Math.sin(pitch)*10,P.z+Math.cos(P.yaw)*Math.cos(pitch)*10);
- // animations
- const u=(tt*.06)%1,p=curve.getPointAt(u),q=curve.getPointAt((u+.003)%1);train.position.copy(p);train.position.y-=1.6;train.lookAt(q.x,q.y-1.6,q.z);
- wheel.rotation.z=0;wheel.children.forEach(c=>{if(c.userData.a!==undefined){const a=c.userData.a+tt*.1;c.position.set(Math.cos(a)*20,Math.sin(a)*20-1.6,0)}});
- car.rotation.y=tt*.5;jets.forEach((j,i)=>j.scale.y=.7+.3*Math.sin(tt*4+i));
- // labels + nearest
- let best=null,bd=1e9;const W=innerWidth,H=innerHeight;
- L.forEach(l=>{const d=Math.hypot(l.x-P.x,l.z-P.z);if(d<bd){bd=d;best=l}v.set(l.x,l.y,l.z).project(cam);
+ const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ P.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0)-joy.x*.6)*dt*1.8;
+ const sp=(keys.ShiftLeft||keys.ShiftRight?16:7)*(aerial?3:1)*dt,sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);
+ const nx=P.x+(sx*f-cz*s)*sp,nz=P.z+(cz*f+sx*s)*sp,lim=(a,m)=>Math.max(-m,Math.min(m,a));
+ if(aerial||!collide(nx,P.z))P.x=lim(nx,240);if(aerial||!collide(P.x,nz))P.z=lim(nz,250);if(!aerial&&P.z<-222)P.z=-222;
+ const gy=H(P.x,P.z),bob=(f||s)&&!aerial?Math.sin(tt*10)*.06:0;
+ cam.position.y+=((aerial?140:gy+P.h+bob)-cam.position.y)*Math.min(1,dt*(aerial?3:12));cam.position.x=P.x;cam.position.z=P.z;
+ const pitch=aerial?-1.15:P.pitch;
+ cam.lookAt(P.x+sx*Math.cos(pitch)*10,cam.position.y+Math.sin(pitch)*10,P.z+cz*Math.cos(pitch)*10);
+ ride(train,pcur,tt*.05);ride(gtrain,gcur,tt*.04,.9);ride(ktr,kcur,tt*.12,.7);
+ ftrain.forEach((c,i)=>ride(c,tcur,tt*.02-i*.012,1));
+ boat.position.copy(fcur.getPointAt((tt*.08)%1));boat.position.y+=.6;
+ swing.rotation.x=Math.sin(tt*1.1)*.9;balloons.rotation.y=tt*.4;balloons.children.forEach((c,i)=>{if(c.userData.b)c.position.y=9+Math.sin(tt*1.5+i)*1.5});
+ jets.forEach((j,i)=>j.scale.y=.7+.3*Math.sin(tt*4+i));
+ let best=null,bd=1e9;const W=innerWidth,Hh=innerHeight;
+ L.forEach(l=>{const d=Math.hypot(l.x-P.x,l.z-P.z);if(d<bd){bd=d;best=l}v.set(l.x,l.y+l.gy,l.z).project(cam);
   const vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(aerial||d<260);l.el.style.display=vis?'block':'none';
-  if(vis){l.el.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px) translate(-50%,-100%)`;l.el.style.opacity=aerial?1:Math.max(.35,1-d/260)}});
- const n=bd<40&&!aerial?best:null;if(n!==near){near=n;$('info').style.display=n?'block':'none';if(n){$('it').textContent=n.n;$('id').textContent=n.d}}
+  if(vis){l.el.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*Hh}px) translate(-50%,-100%)`;l.el.style.opacity=aerial?1:Math.max(.35,1-d/260)}});
+ const n=bd<38&&!aerial?best:null;if(n!==near){near=n;$('info').style.display=n?'block':'none';if(n){$('ia').textContent=AREA[n.a][0]+(n.a==='out'?'':'エリア');$('it').textContent=n.n;$('id').textContent=n.d}}
+ const a=areaOf(P.x,P.z);if(a!==curA){curA=a;$('area').innerHTML=`<i style="background:${AREA[a][1]}"></i>いま：${AREA[a][0]}${a==='out'?'':'エリア'}`}
  drawMini();R.render(S,cam);requestAnimationFrame(frame)}
-$('load').remove();requestAnimationFrame(frame);
+$('load').remove();cam.position.set(P.x,H(P.x,P.z)+P.h,P.z);requestAnimationFrame(frame);
 }
 </script>
 </body>
