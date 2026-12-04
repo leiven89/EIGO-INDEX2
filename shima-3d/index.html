@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>志摩スペイン村 3Dおさんぽマップ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 陽気で旅気分、ガイドマップを片手に歩くような軽さ
+   IDEA: パーク入口でもらう紙のガイドマップ＋その中を歩ける模型
+   PICTURE: 全画面の3D箱庭（白壁・テラコッタ屋根・城・コースター）
+   COLOUR and TYPE: スペインの赤 #c8102e と黄 #f6c200、地中海の青、白漆喰 / Zen Maru Gothic
+   LAYOUT: 3Dが全画面、左上にタイトル札、右上にミニマップ、下に操作パッド */
+:root{color-scheme:light dark;--red:#c8102e;--yel:#f6c200;--ink:#2a1a12;--card:rgba(255,250,240,.94)}
+:root[data-theme=dark]{--card:rgba(28,20,16,.92);--ink:#fbeee0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--card:rgba(28,20,16,.92);--ink:#fbeee0}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif;color:var(--ink)}
+#c{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+.card{position:fixed;background:var(--card);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#title{top:12px;left:12px;padding:10px 14px 10px 14px;max-width:min(330px,calc(100vw - 170px));border-top:6px solid var(--red)}
+#title h1{margin:0;font-size:19px;line-height:1.15;font-weight:900}
+#title p{margin:4px 0 0;font-size:13px;opacity:.8}
+#title .flag{display:inline-block;width:22px;height:14px;vertical-align:-2px;margin-right:6px;border-radius:2px;background:linear-gradient(var(--red) 25%,var(--yel) 25% 75%,var(--red) 75%)}
+#mini{top:12px;right:12px;width:150px;height:150px;padding:6px}
+#mini canvas{width:100%;height:100%;display:block;border-radius:10px}
+#info{left:50%;bottom:150px;transform:translateX(-50%);padding:12px 16px;width:min(420px,calc(100vw - 24px));display:none;border-left:6px solid var(--yel)}
+#info b{font-size:17px;display:block}
+#info span{font-size:14px}
+.lbl{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:700;font-size:13px;padding:3px 9px;border-radius:99px;background:var(--red);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:translate(-50%,-100%);will-change:transform}
+#help{left:12px;bottom:12px;padding:8px 12px;font-size:13px;max-width:300px}
+#help kbd{font:inherit;font-weight:700;background:rgba(0,0,0,.08);border-radius:5px;padding:0 5px}
+#pad{position:fixed;right:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.8);display:none;touch-action:none}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#tools{position:fixed;left:12px;top:auto;bottom:70px;display:flex;gap:8px;flex-wrap:wrap}
+#tools button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer}
+#tools button:focus-visible{outline:3px solid var(--yel)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#8fd3ff;font-weight:900;font-size:20px;color:#7a1020}
+@media(max-width:600px){#mini{width:110px;height:110px}#title h1{font-size:16px}#help{display:none}#tools{bottom:160px}#info{bottom:160px}}
+@media(pointer:coarse){#pad{display:block}#help{display:none}}
+</style>
+</head>
+<body>
+<div id="load">パークを組み立て中…</div>
+<canvas id="c"></canvas>
+<div id="title" class="card"><h1><span class="flag"></span>志摩スペイン村 3Dおさんぽマップ</h1><p>建物や配置は雰囲気を再現した非公式のイメージです。</p></div>
+<div id="mini" class="card"><canvas id="mm" width="300" height="300"></canvas></div>
+<div id="info" class="card"><b id="it"></b><span id="id"></span></div>
+<div id="tools"><button id="bTime" type="button">夕焼けにする</button><button id="bWarp" type="button">入口へ戻る</button><button id="bView" type="button">空から見る</button></div>
+<div id="help" class="card"><kbd>W A S D</kbd>/矢印で歩く・<kbd>Shift</kbd>で走る・ドラッグで見回す</div>
+<div id="pad"><div id="knob"></div></div>
+<div id="labels"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(65,1,.1,1200);
+const sky=new THREE.Color('#8fd3ff');S.background=sky;S.fog=new THREE.Fog(sky,140,520);
+const hemi=new THREE.HemisphereLight('#dff4ff','#b98a5a',.75);S.add(hemi);
+const sun=new THREE.DirectionalLight('#fff6e0',.95);sun.position.set(120,180,80);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,far:600});S.add(sun);
+
+const M={};const mat=(c,o={})=>M[c+JSON.stringify(o)]||(M[c+JSON.stringify(o)]=new THREE.MeshLambertMaterial(Object.assign({color:c},o)));
+const solids=[];// collision boxes {x,z,hw,hd}
+function box(w,h,d,c,x,y,z,o={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;if(o.ry)m.rotation.y=o.ry;S.add(m);if(o.solid)solids.push({x,z,hw:w/2+.6,hd:d/2+.6});return m}
+function cyl(r1,r2,h,c,x,y,z,seg=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(c));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;S.add(m);return m}
+function roof(w,d,h,c,x,y,z){const g=new THREE.ConeGeometry(Math.hypot(w,d)/2,h,4);const m=new THREE.Mesh(g,mat(c));m.rotation.y=Math.PI/4;m.scale.set(w/Math.hypot(w,d)*Math.SQRT2,1,d/Math.hypot(w,d)*Math.SQRT2);m.position.set(x,y+h/2,z);m.castShadow=true;S.add(m);return m}
+const WALLS=['#fbf5ea','#f6e7cf','#f3dcc0','#fff8ef','#efd2b0'],TILE=['#c4532d','#b5472a','#d0683c'];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function house(x,z,w,d,h,ry=0){const c=WALLS[Math.floor(rnd()*WALLS.length)];box(w,h,d,c,x,0,z,{solid:1});roof(w+1,d+1,2.6,TILE[Math.floor(rnd()*3)],x,h,z);
+  for(let i=-1;i<=1;i++){box(1.2,1.6,.2,'#2d5d8a',x+i*w/3.2,h*.55,z+d/2+.05);box(1.6,.2,.6,'#5a3a22',x+i*w/3.2,h*.55-.1,z+d/2+.3)}
+  if(rnd()>.5)for(let i=-1;i<=1;i+=2)box(.9,.9,.9,'#e0457b',x+i*w/3.2,h*.55,z+d/2+.5)}
+
+// ground
+const g=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),mat('#7fbf5a'));g.rotation.x=-Math.PI/2;g.receiveShadow=true;S.add(g);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1200,400),new THREE.MeshPhongMaterial({color:'#2a8fc4',shininess:90}));sea.rotation.x=-Math.PI/2;sea.position.set(0,.15,-420);S.add(sea);
+function pave(w,d,c,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c));m.rotation.x=-Math.PI/2;m.position.set(x,.05,z);m.receiveShadow=true;S.add(m)}
+pave(24,170,'#e8cfa5',0,85);// main street
+pave(70,70,'#efd9b4',0,0);// plaza
+pave(120,14,'#e8cfa5',-60,0);pave(120,14,'#e8cfa5',60,0);pave(14,110,'#e8cfa5',0,-60);
+pave(14,90,'#e8cfa5',95,45);pave(60,40,'#dcc39a',-95,-50);
+
+// entrance gate
+box(4,14,4,'#f6e7cf',-14,0,168,{solid:1});box(4,14,4,'#f6e7cf',14,0,168,{solid:1});box(32,4,4,'#c8102e',0,14,168);box(32,1.2,4.4,'#f6c200',0,16.4,168);
+cyl(.15,.15,8,'#ddd',-14,14,168);cyl(.15,.15,8,'#ddd',14,14,168);
+for(const s of[-1,1]){const f=box(4,2.4,.1,'#f6c200',s*14+2,19.5,168);box(4,.6,.12,'#c8102e',s*14+2,21.3,168);box(4,.6,.12,'#c8102e',s*14+2,19.5,168)}
+// main street houses
+for(let z=150;z>40;z-=14){house(-19,z,12,11,7+rnd()*4);house(19,z,12,11,7+rnd()*4)}
+// plaza: arcade ring + fountain
+for(const [x,z,w,d] of[[0,-40,70,8],[-40,-14,8,22],[40,-14,8,22],[-40,22,8,22],[40,22,8,22],[-26,40,24,8],[26,40,24,8]]){box(w,9,d,'#f3dcc0',x,0,z,{solid:1});box(w+1,1,d+1,'#c4532d',x,9,z)}
+cyl(9,9.5,1.2,'#d8c3a0',0,0,0,32);solids.push({x:0,z:0,hw:9.5,hd:9.5});
+const water=cyl(8.3,8.3,.3,'#4fb6e8',0,1.1,0,32);water.material=new THREE.MeshPhongMaterial({color:'#4fb6e8',shininess:120});
+cyl(1.2,1.6,4,'#e9dcc4',0,1,0);cyl(3,1,.6,'#e9dcc4',0,5,0);cyl(.5,.8,2,'#e9dcc4',0,5.6,0);
+const jets=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const j=cyl(.18,.18,3,'#bfe9ff',Math.cos(a)*5,1.3,Math.sin(a)*5,6);j.material=new THREE.MeshPhongMaterial({color:'#dff6ff',transparent:true,opacity:.7});jets.push(j)}
+// cathedral-like tower at plaza north
+box(14,16,10,'#fbf5ea',0,0,-50,{solid:1});box(6,12,6,'#fbf5ea',0,16,-50);roof(6.5,6.5,6,'#b5472a',0,28,-50);cyl(1.6,1.6,.4,'#f6c200',0,23,-46.8,20).rotation.x=Math.PI/2;
+
+// castle (west)
+const CX=-115,CZ=-15;
+box(44,10,36,'#d9c7a4',CX,0,CZ,{solid:1});
+for(const[x,z]of[[-22,-18],[22,-18],[-22,18],[22,18]]){cyl(5,5.6,18,'#d2bf98',CX+x,0,CZ+z,20);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;box(1.4,1.6,1.4,'#d2bf98',CX+x+Math.cos(a)*4.6,18,CZ+z+Math.sin(a)*4.6)}}
+box(16,26,16,'#cdb68c',CX,0,CZ);for(let i=-1;i<=1;i++){box(2,2,2,'#cdb68c',CX+i*6,26,CZ-7);box(2,2,2,'#cdb68c',CX+i*6,26,CZ+7)}
+box(4,26,.4,'#c8102e',CX,30,CZ-.2).scale.set(1,.12,1);cyl(.12,.12,8,'#555',CX,26,CZ);box(4,2.4,.1,'#f6c200',CX+2,31.6,CZ);
+for(let i=-5;i<=5;i++)box(2,2,2,'#d9c7a4',CX+i*4,10,CZ+18);
+box(6,7,1,'#4b2e1a',CX+22.4,0,CZ).rotation.y=Math.PI/2;
+pave(30,14,'#dcc39a',CX+37,CZ);
+
+// Pyrenees-style coaster (east)
+const pts=[];for(let i=0;i<80;i++){const t=i/80*Math.PI*2;pts.push(new THREE.Vector3(105+Math.cos(t)*42+Math.cos(t*3)*8,18+Math.sin(t*2)*12+(Math.sin(t)>.6?14:0),-55+Math.sin(t)*30))}
+const curve=new THREE.CatmullRomCurve3(pts,true);
+const track=new THREE.Mesh(new THREE.TubeGeometry(curve,400,.9,8,true),mat('#f6c200'));track.castShadow=true;S.add(track);
+for(let i=0;i<40;i++){const p=curve.getPoint(i/40);const h=p.y;cyl(.5,.6,h,'#c8102e',p.x,0,p.z,8)}
+const loop=new THREE.Mesh(new THREE.TorusGeometry(12,.9,8,40),mat('#f6c200'));loop.position.set(150,20,-55);loop.rotation.y=Math.PI/2;loop.castShadow=true;S.add(loop);
+cyl(.6,.6,20,'#c8102e',150,0,-43,8);cyl(.6,.6,20,'#c8102e',150,0,-67,8);
+const train=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.6,3),mat(i?'#1f5fa8':'#c8102e'));c.position.z=i*3.4;c.castShadow=true;train.add(c)}S.add(train);
+house(80,-18,16,10,6);solids.push({x:105,z:-55,hw:30,hd:20});
+
+// mountain coaster area (north)
+const mt=new THREE.Mesh(new THREE.ConeGeometry(34,46,9),mat('#b49373'));mt.position.set(-20,23,-125);mt.castShadow=mt.receiveShadow=true;S.add(mt);solids.push({x:-20,z:-125,hw:30,hd:30});
+const mt2=new THREE.Mesh(new THREE.ConeGeometry(22,32,7),mat('#a5846a'));mt2.position.set(18,16,-135);mt2.castShadow=true;S.add(mt2);solids.push({x:18,z:-135,hw:18,hd:18});
+const p2=[];for(let i=0;i<60;i++){const t=i/60*Math.PI*2;p2.push(new THREE.Vector3(-2+Math.cos(t)*44,6+Math.abs(Math.sin(t*2))*18,-128+Math.sin(t)*30))}
+const t2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p2,true),300,.8,8,true),mat('#6b3b1f'));t2.castShadow=true;S.add(t2);
+for(let i=0;i<30;i++){const p=p2[i*2];cyl(.4,.5,p.y,'#4a2a14',p.x,0,p.z,6)}
+
+// hotel & spa (south-east)
+box(70,22,18,'#fbf5ea',125,0,95,{solid:1});roof(71,19,5,'#b5472a',125,22,95);box(18,30,18,'#fbf5ea',125,0,95);roof(19,19,8,'#c4532d',125,30,95);
+for(let x=-30;x<=30;x+=5)for(let y=4;y<20;y+=5)box(2,2.6,.2,'#2d5d8a',125+x,y,85.9);
+box(30,6,20,'#e8d2b5',120,0,135,{solid:1});roof(31,21,3,'#8a5a3a',120,6,135);
+const pool=new THREE.Mesh(new THREE.PlaneGeometry(24,12),new THREE.MeshPhongMaterial({color:'#45c3e6',shininess:120}));pool.rotation.x=-Math.PI/2;pool.position.set(150,.08,130);S.add(pool);
+
+// ferris-ish wheel & carousel (west south)
+const wheel=new THREE.Group();wheel.position.set(-90,26,80);S.add(wheel);
+wheel.add(new THREE.Mesh(new THREE.TorusGeometry(20,.5,8,48),mat('#ffffff')));
+for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const sp=new THREE.Mesh(new THREE.BoxGeometry(.3,20,.3),mat('#ffffff'));sp.position.set(Math.cos(a)*10,Math.sin(a)*10,0);sp.rotation.z=a-Math.PI/2;wheel.add(sp);
+  const gd=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.4,2.4),mat(['#c8102e','#f6c200','#1f5fa8','#e0457b'][i%4]));gd.userData.a=a;wheel.add(gd)}
+wheel.rotation.y=Math.PI/2;
+for(const s of[-1,1]){const l=box(.8,28,.8,'#ddd',-90,0,80+s*6);l.rotation.x=s*.2}
+solids.push({x:-90,z:80,hw:4,hd:8});
+const car=new THREE.Group();car.position.set(-55,0,110);S.add(car);
+const cb=new THREE.Mesh(new THREE.CylinderGeometry(10,10,1,24),mat('#f6c200'));cb.position.y=.5;car.add(cb);
+const ct=new THREE.Mesh(new THREE.ConeGeometry(11,5,24),mat('#c8102e'));ct.position.y=9;car.add(ct);
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6.5),mat('#eee'));pole.position.set(Math.cos(a)*7,4,Math.sin(a)*7);car.add(pole);const h=new THREE.Mesh(new THREE.BoxGeometry(1,1.4,2.4),mat('#fff'));h.position.set(Math.cos(a)*7,2.5,Math.sin(a)*7);h.rotation.y=-a;car.add(h)}
+solids.push({x:-55,z:110,hw:11,hd:11});
+for(let i=0;i<6;i++)house(-60-i*14*(i%2?0:0)-(i%3)*15,25+Math.floor(i/3)*20,11,10,6+rnd()*3);
+
+// trees & palms
+function palm(x,z){const h=7+rnd()*4;const t=cyl(.35,.55,h,'#8a6a45',x,0,z,6);for(let i=0;i<6;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(.9,6,4),mat('#3f9a3a'));l.position.set(x,h,z);l.rotation.set(Math.PI/2.6,i/6*Math.PI*2,0,'YXZ');l.translateY(2.6);l.castShadow=true;S.add(l)}}
+function tree(x,z){cyl(.4,.5,3,'#6b4a2b',x,0,z,6);const b=new THREE.Mesh(new THREE.SphereGeometry(2.6+rnd(),8,6),mat(['#4f9e3f','#5aa84a','#3d8a37'][Math.floor(rnd()*3)]));b.position.set(x,5,z);b.castShadow=true;S.add(b)}
+for(let z=160;z>50;z-=20){palm(-9,z);palm(9,z)}
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;palm(Math.cos(a)*24,Math.sin(a)*24)}
+for(let i=0;i<120;i++){const x=(rnd()-.5)*420,z=(rnd()-.5)*380;if(Math.abs(x)<70&&Math.abs(z)<180)continue;if(solids.some(s=>Math.abs(x-s.x)<s.hw+3&&Math.abs(z-s.z)<s.hd+3))continue;tree(x,z)}
+
+// landmarks
+const L=[
+ {n:'エントランス',x:0,z:170,y:24,d:'スペインの国旗色のゲートからパークへ。まっすぐ北へ進むと広場です。'},
+ {n:'メインストリート',x:0,z:100,y:14,d:'白壁とテラコッタ屋根の街並み。窓辺には花とバルコニー。'},
+ {n:'中央広場と噴水',x:0,z:0,y:12,d:'アーケードに囲まれた広場。噴水のまわりはパレードやショーの舞台にも。'},
+ {n:'お城（博物館）',x:CX,z:CZ,y:40,d:'スペインの古城をモデルにした城。中は博物館として見学できるイメージ。'},
+ {n:'絶叫コースター',x:105,z:-55,y:46,d:'足ぶらりで宙返りする大型コースター。黄色いレールが目印。'},
+ {n:'岩山のコースター',x:-10,z:-125,y:52,d:'岩山の谷間を駆けぬける木目調コースター。'},
+ {n:'観覧車',x:-90,z:80,y:52,d:'パーク全体と英虞湾の海を見わたせます。'},
+ {n:'メリーゴーラウンド',x:-55,z:110,y:16,d:'赤い屋根の回転木馬。小さな子どもも一緒に。'},
+ {n:'ホテル',x:125,z:95,y:44,d:'パークに隣接するスペイン風ホテル。'},
+ {n:'温泉・スパ',x:120,z:135,y:14,d:'ひと休みにぴったりの湯どころ。'},
+ {n:'海辺の展望',x:0,z:-215,y:6,d:'北の海を眺めるビューポイント。'}
+];
+const lab=$('labels');L.forEach(l=>{const e=document.createElement('div');e.className='lbl';e.textContent=l.n;lab.appendChild(e);l.el=e});
+
+// player
+const P={x:0,z:185,yaw:Math.PI,pitch:-.05,h:1.7};// yaw: PI = facing -z (north)
+const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
+let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;P.yaw-=(e.clientX-drag.x)*.005;P.pitch=Math.max(-1.2,Math.min(1,P.pitch-(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+const pad=$('pad'),knob=$('knob');let joy={x:0,y:0},pid=null;
+function padMove(e){const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-65,dy=e.clientY-r.top-65;const m=Math.hypot(dx,dy);if(m>45){dx*=45/m;dy*=45/m}knob.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/45,y:dy/45}}
+pad.addEventListener('pointerdown',e=>{pid=e.pointerId;pad.setPointerCapture(pid);padMove(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)padMove(e)});
+const padEnd=()=>{pid=null;joy={x:0,y:0};knob.style.transform=''};pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',padEnd);
+
+let dusk=false,aerial=false;
+$('bTime').onclick=()=>{dusk=!dusk;const c=new THREE.Color(dusk?'#f29a6b':'#8fd3ff');S.background=c;S.fog.color=c;sun.color.set(dusk?'#ffb070':'#fff6e0');sun.intensity=dusk?.7:.95;sun.position.set(dusk?-160:120,dusk?50:180,dusk?40:80);hemi.intensity=dusk?.55:.75;document.body.style.background=c.getStyle();$('bTime').textContent=dusk?'昼にもどす':'夕焼けにする'};
+$('bWarp').onclick=()=>{P.x=0;P.z=185;P.yaw=Math.PI;P.pitch=-.05};
+$('bView').onclick=()=>{aerial=!aerial;$('bView').textContent=aerial?'地上にもどる':'空から見る'};
+const collide=(x,z)=>solids.some(s=>Math.abs(x-s.x)<s.hw&&Math.abs(z-s.z)<s.hd);
+
+// minimap
+const mm=$('mm').getContext('2d');const MS=300/440;const mx=x=>150+x*MS,mz=z=>150+(z+10)*MS;
+const base=document.createElement('canvas');base.width=base.height=300;{const b=base.getContext('2d');b.fillStyle='#8cc66a';b.fillRect(0,0,300,300);b.fillStyle='#2a8fc4';b.fillRect(0,0,300,mz(-220));
+ b.fillStyle='#ecd6ae';[[0,85,24,170],[0,0,70,70],[-60,0,120,14],[60,0,120,14],[0,-60,14,110],[95,45,14,90]].forEach(([x,z,w,d])=>b.fillRect(mx(x-w/2),mz(z-d/2),w*MS,d*MS));
+ b.fillStyle='#c4532d';solids.forEach(s=>b.fillRect(mx(s.x-s.hw),mz(s.z-s.hd),s.hw*2*MS,s.hd*2*MS));
+ b.strokeStyle='#f6c200';b.lineWidth=3;b.beginPath();pts.forEach((p,i)=>i?b.lineTo(mx(p.x),mz(p.z)):b.moveTo(mx(p.x),mz(p.z)));b.closePath();b.stroke();
+ b.fillStyle='#fff';b.strokeStyle='#c8102e';b.lineWidth=2;L.forEach(l=>{b.beginPath();b.arc(mx(l.x),mz(l.z),4,0,7);b.fill();b.stroke()})}
+function drawMini(){mm.drawImage(base,0,0);mm.save();mm.translate(mx(P.x),mz(P.z));mm.rotate(-P.yaw+Math.PI);mm.fillStyle='#c8102e';mm.strokeStyle='#fff';mm.lineWidth=2;mm.beginPath();mm.moveTo(0,-10);mm.lineTo(7,7);mm.lineTo(0,3);mm.lineTo(-7,7);mm.closePath();mm.fill();mm.stroke();mm.restore()}
+
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const v=new THREE.Vector3();let last=performance.now(),tt=0,near=null;
+function frame(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;tt+=dt;
+ let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ const turn=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0)-joy.x*.6;P.yaw+=turn*dt*1.8;
+ const sp=(keys.ShiftLeft||keys.ShiftRight?16:7)*(aerial?3:1)*dt;
+ const sx=Math.sin(P.yaw),cz=Math.cos(P.yaw);
+ const nx=P.x+(sx*f-cz*s)*sp,nz=P.z+(cz*f+sx*s)*sp;
+ const lim=(a,m)=>Math.max(-m,Math.min(m,a));
+ if(aerial||!collide(nx,P.z))P.x=lim(nx,210);if(aerial||!collide(P.x,nz))P.z=lim(nz,200);if(P.z<-215&&!aerial)P.z=-215;
+ const bob=(f||s)&&!aerial?Math.sin(tt*10)*.06:0;
+ cam.position.set(P.x,aerial?120:P.h+bob,P.z+(aerial?0:0));
+ const pitch=aerial?-1.1:P.pitch;
+ cam.lookAt(P.x+Math.sin(P.yaw)*Math.cos(pitch)*10,cam.position.y+Math.sin(pitch)*10,P.z+Math.cos(P.yaw)*Math.cos(pitch)*10);
+ // animations
+ const u=(tt*.06)%1,p=curve.getPointAt(u),q=curve.getPointAt((u+.003)%1);train.position.copy(p);train.position.y-=1.6;train.lookAt(q.x,q.y-1.6,q.z);
+ wheel.rotation.z=0;wheel.children.forEach(c=>{if(c.userData.a!==undefined){const a=c.userData.a+tt*.1;c.position.set(Math.cos(a)*20,Math.sin(a)*20-1.6,0)}});
+ car.rotation.y=tt*.5;jets.forEach((j,i)=>j.scale.y=.7+.3*Math.sin(tt*4+i));
+ // labels + nearest
+ let best=null,bd=1e9;const W=innerWidth,H=innerHeight;
+ L.forEach(l=>{const d=Math.hypot(l.x-P.x,l.z-P.z);if(d<bd){bd=d;best=l}v.set(l.x,l.y,l.z).project(cam);
+  const vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(aerial||d<260);l.el.style.display=vis?'block':'none';
+  if(vis){l.el.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px) translate(-50%,-100%)`;l.el.style.opacity=aerial?1:Math.max(.35,1-d/260)}});
+ const n=bd<40&&!aerial?best:null;if(n!==near){near=n;$('info').style.display=n?'block':'none';if(n){$('it').textContent=n.n;$('id').textContent=n.d}}
+ drawMini();R.render(S,cam);requestAnimationFrame(frame)}
+$('load').remove();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
