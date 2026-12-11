@@ -110,7 +110,7 @@ h2{font:400 22px/1.3 'Dela Gothic One',sans-serif;margin:40px 0 6px}
 {
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),stage=$('#stage'),ov=$('#ov'),svg=$('#chart');
-const VW=1000,VH=625,CX=500,TY=330,TR=56,AMP=340,W=4,NL=8,NF=6,ND=10,N=NL+NF+ND,SIG=60;
+const VW=1000,VH=625,CX=500,TY=330,TR=56,AMP=340,W=4,NL=4,NF=3,ND=5,N=NL+NF+ND,SIG=60;
 const TEMPOS={slow:{name:'ゆっくり',I:900},mid:{name:'ふつう',I:700},fast:{name:'はやい',I:520}};
 const OFF=[3,8,0,6,1,9,4,2,7,5],RANK=OFF.map((_,i)=>OFF.indexOf(i));
 const RANKS=[[95,'人間メトロノーム','暗闇でも狂わない、ほぼ機械の精度。'],[85,'体内時計の達人','光がなくてもリズムが体に残っている。'],[70,'リズム職人','暗くなっても大きくは崩れない。'],[50,'なかなかの勘','暗闇でじわじわズレが出てきた。'],[30,'揺らぎ気味','見えなくなるとテンポが迷いがち。'],[0,'暗闇の迷子','リプレイで、どこからズレたか確かめよう。']];
