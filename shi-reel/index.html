@@ -101,7 +101,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav .plus{width:44px;height:28px;border-radius:8px;background:#fff;color:#000;display:grid;place-items:center;box-shadow:-3px 0 0 #2ee6ff,3px 0 0 var(--red)}
 .nav .plus svg{width:18px;height:18px;opacity:1}
 /* オーバーレイ */
-.ov{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;padding:28px 26px;background:#000000d9;backdrop-filter:blur(4px);overflow-y:auto}
+.ov{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;padding:28px 26px;background:#000000d9;backdrop-filter:blur(4px);overflow-y:auto}
 .ov[hidden]{display:none}
 .ov h2{font:400 clamp(44px,13vw,64px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 4px;color:var(--red)}
 .ov .sub{color:var(--dim);margin:0 0 20px;font-weight:700}
@@ -115,7 +115,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn2{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid #ffffff44;border-radius:14px;background:none;font-weight:800}
 .hint{color:var(--dim);font-size:13px;margin:14px 0 0;text-align:center}
 .res{text-align:center}
-.res .why{color:var(--dim);font-weight:700;margin:0 0 14px}
+.ov::before,.ov::after{content:"";flex:1 0 0}
+.cause{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;align-items:center;text-align:left;margin:4px 0 16px;padding:12px;border-radius:14px;background:#ff2a3d1f;border:1px solid #ff2a3d66}
+.cause h3{margin:0 0 4px;font:800 16px/1.3 "M PLUS 1p";color:var(--red)}
+.cause p{margin:0;font-size:14px;line-height:1.5}
+.cause .tip{color:#ffe14a;font-weight:700;margin-top:4px}
+.cause .no{color:var(--red);font-weight:800}.cause .ok{color:#8ff0ff;font-weight:800}
+.mini{position:relative;width:74px;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#000;display:grid;place-items:center;border:1px solid #fff3}
+.mini .scene{animation:none}.mini .scene i{display:none}
+.mini .cue{top:50%;gap:2px}
+.mini .cue svg{width:42%;filter:none}
+.mini .cue span{font-size:11px;white-space:nowrap;-webkit-text-stroke:3px #000;padding:0 3px}
+.mini .cue.big span{font-size:38px}
+.mini.s b{font:800 40px/1 "Shippori Mincho B1",serif;color:#fff}
+.dmsg{position:absolute;left:12px;right:12px;bottom:76px;z-index:7;text-align:center;font:800 17px/1.4 "M PLUS 1p";padding:10px 12px;border-radius:12px;background:#ff2a3dd9;color:#fff;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.dmsg.on{opacity:1;transform:none}
 .res .big{font:400 clamp(56px,18vw,84px)/1 "Dela Gothic One";margin:0}
 .res .new{color:#ffe14a;font-weight:800;min-height:24px}
 .res .rank{display:inline-block;margin:8px 0 18px;padding:4px 14px;border:1px solid var(--red);border-radius:99px;color:#fff;font-weight:800}
@@ -153,6 +167,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     </div>
     <div class="curse" id="curse"><i></i></div>
     <div class="judge" id="judge"></div>
+    <div class="dmsg" id="dmsg"></div>
 
     <nav class="nav" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>
@@ -177,7 +192,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
     <section class="ov res" id="over" hidden>
       <h2>見てしまった</h2>
-      <p class="why" id="why"></p>
+      <div class="cause" id="cause"></div>
       <p class="big" id="final">0</p>
       <div class="new" id="newb"></div>
       <div class="rank" id="rank"></div>
@@ -203,7 +218,9 @@ const CAPS=['これ見て笑った','最後まで見て','朝のルーティン'
 const TAGS=['#おすすめ','#日常','#猫','#ショート','#バズれ','#夜更かし','#vlog','#fyp'];
 const SCENES=['orbs','stripes','bars','rings'];
 const RANKS=[[0,'通りすがり'],[3000,'暇つぶし勢'],[8000,'スワイプ職人'],[16000,'深夜の親指'],[30000,'アルゴリズムの支配者'],[50000,'死を知らぬ者']];
-const WHY={wrong:'逆にスワイプした先に「死」があった',time:'迷っているうちに自動再生された',stare:'「死」を見つめすぎた'};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DIR={up:'↑ 上',down:'↓ 下'};
+let cause=null;
 
 const ARROW=d=>`<svg viewBox="0 0 100 120" style="transform:rotate(${d==='up'?0:180}deg)"><path d="M50 4 94 54H66v62H34V54H6z" fill="#fff" stroke="#000" stroke-width="6" stroke-linejoin="round"/></svg>`;
 const ICON={
@@ -277,7 +294,7 @@ function makeCard(type,spec){
   const el=document.createElement('div');
   if(type==='shi'){el.className='card shi';el.innerHTML='<b>死</b><div class="timer"><i></i></div>';return el}
   el.className='card v '+R(SCENES);
-  el.style.setProperty('--h',Math.random()*360|0);
+  el.dataset.h=Math.random()*360|0;el.style.setProperty('--h',el.dataset.h);
   const cls=spec.k==='flip'?'big flip':spec.k;
   el.innerHTML=`<div class="scene"><i></i><i></i><i></i><i></i><i></i></div>
 <div class="cue ${cls}">${spec.k==='arrow'?ARROW(spec.d):''}${spec.t?`<span>${spec.t}</span>`:''}</div>
@@ -312,7 +329,7 @@ function nextCard(dir){
   const el=makeCard(shi?'shi':'v',spec);
   const old=cur&&cur.el;
   for(const o of feed.querySelectorAll('.out'))o.remove();
-  cur={type:shi?'shi':'v',d:spec&&spec.d,el,bar:el.querySelector('.timer i'),win:windowFor(shi?'shi':'v')};
+  cur={type:shi?'shi':'v',d:spec&&spec.d,spec,el,bar:el.querySelector('.timer i'),win:windowFor(shi?'shi':'v')};
   if(old)retire(old,dir);
   place(el,dir);
   t0=performance.now();
@@ -354,8 +371,33 @@ function swipe(dir){
   try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   nextCard(dir);
 }
+function tipFor(sp){
+  const t=sp.t||'';
+  if(sp.k==='flip')return '逆さまに表示された「'+t+'」は、そのまま「'+t+'」の意味';
+  if(t.includes('じゃない'))return '「'+t+'」＝逆の方向（'+DIR[sp.d]+'）のこと';
+  if(t.includes('反対'))return '「'+t+'」＝'+DIR[sp.d]+'のこと';
+  if(t.includes('死ぬ気で'))return '「死ぬ気で〜」は「死」の動画ではなく普通の指示';
+  if(!t)return '矢印の向きどおりにスワイプ';
+  return '';
+}
+function makeCause(dir,why){
+  const el=(performance.now()-t0)/1000,c={why,el,win:cur.win,spec:cur.spec,h:cur.el.dataset.h,input:dir};
+  const sp=c.spec;
+  if(why==='wrong'){c.title='逆方向にスワイプ';c.short='✕ 逆方向！ 正解は '+DIR[sp.d];
+    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」`,`正解 <span class="ok">${DIR[sp.d]}</span> ／ あなた <span class="no">${DIR[dir]}</span>`];c.tip=tipFor(sp)}
+  else if(why==='time'){c.title='時間切れ（自動再生）';c.short='✕ 時間切れ… 正解は '+DIR[sp.d];
+    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」 正解 <span class="ok">${DIR[sp.d]}</span>`,`${c.win.toFixed(2)}秒以内にスワイプが必要だった`];c.tip=tipFor(sp)}
+  else if(why==='curse'){c.title='呪いゲージが満タン';c.short='✕ 「死」を見すぎて呪いが満タン';
+    c.lines=['「死」の動画を見ていた時間の合計が限界を超えた','ゲージは普通の動画の間に少しずつ回復する'];c.tip='「死」はできるだけ一瞬で飛ばす'}
+  else if(why==='stare'){c.title='「死」を飛ばせなかった';c.short='✕ 「死」を飛ばせなかった';
+    c.lines=[`「死」の動画は${c.win.toFixed(2)}秒以内にスワイプ`,'上下どちらでもOK'];c.tip=''}
+  else{c.title='画面から離れた';c.short='✕ 画面から離れた';c.lines=['再生中にタブやアプリを切り替えた'];c.tip=''}
+  return c;
+}
 function die(dir,why){
   if(st!=='play')return;
+  cause=makeCause(dir,why);
+  const dm=$('#dmsg');dm.textContent=cause.short;dm.classList.add('on');
   st='dead';stopBeat();
   if(cur.type!=='shi'){
     for(const o of feed.querySelectorAll('.out'))o.remove();
@@ -366,14 +408,16 @@ function die(dir,why){
   phone.classList.remove('pulse');phone.classList.add('dead');
   doom();
   try{navigator.vibrate&&navigator.vibrate([60,40,200])}catch(e){}
-  setTimeout(()=>results(why),1500);
+  setTimeout(()=>{dm.classList.remove('on');results()},1700);
 }
 function rankOf(s){let r=RANKS[0][1];for(const [v,name] of RANKS)if(s>=v)r=name;return r}
-function results(why){
+function results(){
   const isNew=score>best&&score>0;
   if(isNew){best=score;try{localStorage.setItem('shi-reel-best',best)}catch(e){}}
   showBest();
-  $('#why').textContent=WHY[why];
+  const c=cause,sp=c.spec;
+  const mini=sp?`<div class="mini" style="--h:${c.h}"><div class="scene"></div><div class="cue ${sp.k==='flip'?'big flip':sp.k}">${sp.k==='arrow'?ARROW(sp.d):''}${sp.t?`<span>${esc(sp.t)}</span>`:''}</div></div>`:'<div class="mini s"><b>死</b></div>';
+  $('#cause').innerHTML=`${mini}<div><h3>死因：${c.title}</h3>${c.lines.map(l=>`<p>${l}</p>`).join('')}${c.tip?`<p class="tip">${esc(c.tip)}</p>`:''}</div>`;
   $('#final').textContent=score.toLocaleString();
   $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
   $('#rank').textContent=rankOf(score);
@@ -386,7 +430,8 @@ function loop(t){
   const el=(t-t0)/1000;
   if(cur.type==='shi'){
     curse+=dt;
-    if(curse>=CURSE_MAX||el>=cur.win)return die('up','stare');
+    if(curse>=CURSE_MAX)return die('up','curse');
+    if(el>=cur.win)return die('up','stare');
   }else{
     curse=Math.max(0,curse-dt*.35);
     if(el>=cur.win)return die('up','time');
@@ -415,12 +460,15 @@ const endPtr=e=>{
   if(cur&&st==='play'){cur.el.classList.add('go');cur.el.style.transform='translateY(0)'}
 };
 feed.addEventListener('pointerup',endPtr);feed.addEventListener('pointercancel',endPtr);
-let wAcc=0,wLock=0;
+// ホイール：慣性スクロールで2回分にならないよう、止まるまでを1ジェスチャーとして扱う
+let wAcc=0,wLast=0,wUsed=false;
 phone.addEventListener('wheel',e=>{
   if(st!=='play')return;e.preventDefault();
-  const t=performance.now();if(t<wLock){wAcc=0;return}
+  const t=performance.now();
+  if(t-wLast>130){wUsed=false;wAcc=0}
+  wLast=t;if(wUsed)return;
   wAcc+=e.deltaY;
-  if(Math.abs(wAcc)>40){swipe(wAcc>0?'up':'down');wAcc=0;wLock=t+170}
+  if(Math.abs(wAcc)>40){wUsed=true;swipe(wAcc>0?'up':'down')}
 },{passive:false});
 addEventListener('keydown',e=>{
   const k=e.key;
@@ -436,12 +484,12 @@ $('#mute').addEventListener('click',e=>{e.stopPropagation();toggleMute()});
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
 $('#copy').addEventListener('click',async()=>{
-  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／最大コンボ ${maxCombo}／称号「${rankOf(score)}」`;
+  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」`;
   const b=$('#copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}
   setTimeout(()=>b.textContent='結果をコピー',1600);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')die('up','time')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')die('up','away')});
 $('#go').focus();
 }
 </script>
