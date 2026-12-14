@@ -80,6 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .score{font:400 30px/1 "Dela Gothic One",sans-serif}
 .combo{font:800 13px "M PLUS 1p";color:#ffe14a;min-height:20px}
 .tabs{font:800 15px "M PLUS 1p";padding-top:4px;display:flex;gap:14px}
+@media(max-width:430px){.tabs span{display:none}}
 .tabs span{opacity:.6}.tabs b{border-bottom:2px solid #fff;padding-bottom:2px}
 .rt{justify-self:end;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .bpm{font:800 13px "M PLUS 1p";display:flex;align-items:center;gap:6px}
@@ -88,9 +89,25 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes dot{from{transform:scale(1.8);box-shadow:0 0 12px var(--red)}}
 .mute{pointer-events:auto;width:44px;height:44px;margin:-6px -8px 0 0;border:0;background:none;display:grid;place-items:center}
 .mute svg{width:24px;height:24px}
-.curse{position:absolute;left:14px;right:14px;top:calc(76px + env(safe-area-inset-top));height:6px;border-radius:3px;background:#ffffff22;z-index:5;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .2s}
-.curse.on{opacity:1}
-.curse i{display:block;height:100%;background:var(--red);transform-origin:left;transform:scaleX(0)}
+/* 広告（ひっかけの死） */
+.ad{background:linear-gradient(170deg,#4a0012,#12000a 55%,#000)}
+.ad .pr{position:absolute;left:14px;top:calc(86px + env(safe-area-inset-top));z-index:2;background:#ffd400;color:#000;font:800 13px/1 "M PLUS 1p";padding:5px 9px;border-radius:5px}
+.ad .box{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);width:58%;aspect-ratio:1;display:grid;place-items:center;background:#000;border:3px solid #fff;box-shadow:0 0 0 6px #000,0 0 40px #ff2a3d88}
+.ad .box b{font:800 clamp(80px,26vw,170px)/1 "Shippori Mincho B1",serif;color:#fff}
+.mg{position:absolute;left:12%;right:12%;top:62%;z-index:2}
+.mg span{display:flex;justify-content:space-between;font:800 13px "M PLUS 1p";margin-bottom:4px;text-shadow:0 1px 3px #000}
+.mg em{font-style:normal}
+.mg i{display:block;height:12px;border-radius:6px;background:#ffffff26;overflow:hidden;border:1px solid #fff6}
+.mg u{display:block;height:100%;background:linear-gradient(90deg,#ffd400,var(--red) 70%);transform-origin:left;transform:scaleX(0)}
+.ahint{position:absolute;left:0;right:0;top:calc(62% + 46px);z-index:2;text-align:center;font:400 clamp(18px,5.4vw,26px)/1.25 "Dela Gothic One",sans-serif;color:#ffd400;-webkit-text-stroke:5px #000;paint-order:stroke fill;animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.skip{position:absolute;right:12px;bottom:76px;z-index:3;min-height:44px;padding:0 14px;border:1px solid #fff9;border-radius:8px;background:#000b;color:#fff;font:800 15px "M PLUS 1p"}
+.ad .meta{bottom:76px;right:150px}
+.cta{position:absolute;left:12px;right:12px;bottom:16px;z-index:2;height:48px;border-radius:8px;background:var(--red);display:flex;align-items:center;justify-content:center;font:800 16px "M PLUS 1p"}
+.mini.adm{background:linear-gradient(170deg,#4a0012,#000)}
+.mini.adm i{position:absolute;left:5px;top:5px;background:#ffd400;color:#000;font:800 10px/1 "M PLUS 1p";font-style:normal;padding:3px 4px;border-radius:3px}
+.mini.adm b{font:800 34px/1 "Shippori Mincho B1",serif;color:#fff;border:2px solid #fff;padding:4px;background:#000}
+.rules em.adem{background:#ffd400;color:#000;font:800 13px "M PLUS 1p";padding:12px 0}
 .judge{position:absolute;left:0;right:0;top:56%;text-align:center;z-index:6;pointer-events:none;font:400 34px/1 "Dela Gothic One",sans-serif;opacity:0}
 .judge small{display:block;font:800 16px "M PLUS 1p";margin-top:6px}
 .judge.show{animation:pop .5s ease-out}
@@ -108,7 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rules{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px;font-size:15px}
 .rules li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
 .rules em{font:400 22px/1 "Dela Gothic One";font-style:normal;text-align:center;background:#ffffff14;border-radius:10px;padding:8px 0}
-.rules li:nth-child(2) em{background:#000;border:1px solid #fff4;font-family:"Shippori Mincho B1",serif;font-weight:800}
+.rules li:nth-child(3) em{background:#000;border:1px solid #fff4;font-family:"Shippori Mincho B1",serif;font-weight:800}
 .btn{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--red);font:400 22px "Dela Gothic One",sans-serif;color:#fff;box-shadow:0 6px 0 #8a0613}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a0613}
 .btn:focus-visible,.btn2:focus-visible,.mute:focus-visible{outline:3px solid #ffe14a;outline-offset:3px}
@@ -146,7 +163,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>死を見るな</h1>
     <div>
       <p>指示どおりにリールを上下スワイプ。</p>
-      <p>「死」だけの動画は即スキップ。</p>
+      <p>「死」の広告は見すぎる前に即スキップ。</p>
       <p style="margin-top:18px"><kbd>↑</kbd><kbd>↓</kbd> キーでもスワイプ</p>
       <p><kbd>W</kbd><kbd>S</kbd> マウスのドラッグ・ホイールも可</p>
       <p><kbd>M</kbd> 音のオン・オフ</p>
@@ -165,7 +182,6 @@ button{font:inherit;color:inherit;cursor:pointer}
         <div class="bpm"><i></i><span id="bpm">BPM 96</span></div>
       </div>
     </div>
-    <div class="curse" id="curse"><i></i></div>
     <div class="judge" id="judge"></div>
     <div class="dmsg" id="dmsg"></div>
 
@@ -182,8 +198,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p class="sub">見てはいけないリール</p>
       <ul class="rules">
         <li><em>↑↓</em><span>画面の指示どおりに、リールを<b>上か下へスワイプ</b>。</span></li>
-        <li><em>死</em><span>「死」とだけ書かれた動画が流れてきたら、<b>どちらでもいいので即スワイプ</b>して飛ばす。</span></li>
-        <li><em>✕</em><span>方向を間違える・時間切れ・死を見つめすぎる → 死を見てしまい終了。</span></li>
+        <li><em class="adem">広告</em><span>「死」の<b>広告</b>は見すぎると死ぬ。<b>上下どちらでもいいので即スワイプ</b>（スキップボタンでもOK）。</span></li>
+        <li><em>死</em><span>方向を間違える・時間切れ → 本物の「死」を見てしまい終了。</span></li>
         <li><em>♪</em><span>ビートに合わせてスワイプすると<b>PERFECT</b>。どんどん速くなる。</span></li>
       </ul>
       <button class="btn" id="go">再生する</button>
@@ -210,7 +226,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script>
 {
 const $=s=>document.querySelector(s);
-const phone=$('#phone'),feed=$('#feed'),judge=$('#judge'),curseEl=$('#curse'),curseBar=$('#curse i');
+const phone=$('#phone'),feed=$('#feed'),judge=$('#judge');
 const R=a=>a[Math.random()*a.length|0];
 
 const USERS=['neko_mochi','tabi.log','kurage_daisuki','yoru_no_sanpo','ramen_kaidou','mizu_iro','hikari.0414','gomibako_tv','kaiju_mama','sakana_kun99','umi_to_sora','pan.pan.pan','shinya_2ji','omusubi_lab'];
@@ -232,8 +248,7 @@ const SOUND_ON='<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4
 const SOUND_OFF='<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2"/></svg>';
 const kfmt=()=>{const v=Math.random()*40;return v<1?(Math.random()*9000+500|0)+'':v.toFixed(1)+'万'};
 
-let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,curse=0,prevShi=false;
-const CURSE_MAX=1.1;
+let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,prevShi=false;
 let best=0;try{best=+localStorage.getItem('shi-reel-best')||0}catch(e){}
 const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString()};
 showBest();
@@ -292,7 +307,13 @@ function instr(){
 }
 function makeCard(type,spec){
   const el=document.createElement('div');
-  if(type==='shi'){el.className='card shi';el.innerHTML='<b>死</b><div class="timer"><i></i></div>';return el}
+  if(type==='dead'){el.className='card shi';el.innerHTML='<b>死</b>';return el}
+  if(type==='shi'){el.className='card ad';el.innerHTML=`<span class="pr">広告</span><div class="box"><b>死</b></div>
+<div class="mg"><span><em>見すぎゲージ</em><em>満タンで死</em></span><i><u></u></i></div>
+<div class="ahint">↑↓ どっちでもスワイプで飛ばせ！</div>
+<button class="skip" type="button">スキップ ⏭</button>
+<div class="meta"><b>@shi_official</b><p>スポンサー ・ 最後まで見てね</p></div>
+<div class="cta">詳しくはこちら ›</div>`;return el}
   el.className='card v '+R(SCENES);
   el.dataset.h=Math.random()*360|0;el.style.setProperty('--h',el.dataset.h);
   const cls=spec.k==='flip'?'big flip':spec.k;
@@ -305,7 +326,7 @@ function makeCard(type,spec){
 }
 function windowFor(type){
   const spb=60/bpm;
-  if(type==='shi')return Math.max(.36,spb*1.5);
+  if(type==='shi')return Math.max(.42,spb*2);
   return spb*2*(n<=3?1.6:1);
 }
 function place(el,dir){ // dir: 'up' = 新しい動画は下から入る
@@ -329,7 +350,7 @@ function nextCard(dir){
   const el=makeCard(shi?'shi':'v',spec);
   const old=cur&&cur.el;
   for(const o of feed.querySelectorAll('.out'))o.remove();
-  cur={type:shi?'shi':'v',d:spec&&spec.d,spec,el,bar:el.querySelector('.timer i'),win:windowFor(shi?'shi':'v')};
+  cur={type:shi?'shi':'v',d:spec&&spec.d,spec,el,bar:el.querySelector('.timer i,.mg u'),win:windowFor(shi?'shi':'v')};
   if(old)retire(old,dir);
   place(el,dir);
   t0=performance.now();
@@ -338,7 +359,7 @@ function nextCard(dir){
 /* ===== 進行 ===== */
 function start(){
   initAudio();
-  st='play';score=0;combo=0;maxCombo=0;perf=0;n=0;bpm=96;curse=0;prevShi=false;cur=null;
+  st='play';score=0;combo=0;maxCombo=0;perf=0;n=0;bpm=96;prevShi=false;cur=null;
   feed.innerHTML='';phone.classList.remove('dead');
   $('#start').hidden=true;$('#over').hidden=true;
   hud();startBeat();nextCard('up');
@@ -361,7 +382,7 @@ function swipe(dir){
   if(cur.type==='shi'){
     combo++;const quick=el<.3;
     const pts=Math.round((quick?300:200)*mult());score+=pts;
-    show('s',quick?'即スキップ':'スキップ','+'+pts);blip(330);
+    show('s',quick?'広告を即スキップ':'広告スキップ','+'+pts);blip(330);
   }else if(dir===cur.d){
     combo++;const p=onBeat();if(p)perf++;
     const pts=Math.round((p?300:100)*mult());score+=pts;
@@ -371,27 +392,25 @@ function swipe(dir){
   try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
   nextCard(dir);
 }
-function tipFor(sp){
+function tipFor(sp,why){
   const t=sp.t||'';
-  if(sp.k==='flip')return '逆さまに表示された「'+t+'」は、そのまま「'+t+'」の意味';
-  if(t.includes('じゃない'))return '「'+t+'」＝逆の方向（'+DIR[sp.d]+'）のこと';
-  if(t.includes('反対'))return '「'+t+'」＝'+DIR[sp.d]+'のこと';
-  if(t.includes('死ぬ気で'))return '「死ぬ気で〜」は「死」の動画ではなく普通の指示';
-  if(!t)return '矢印の向きどおりにスワイプ';
-  return '';
+  if(sp.k==='flip')return '対策：逆さまの「'+t+'」も、そのまま「'+t+'」。文字の向きは無視する';
+  if(t.includes('じゃない'))return '対策：「'+t+'」は逆の方向＝'+DIR[sp.d]+'。「じゃない」が付いたら反対へ';
+  if(t.includes('反対'))return '対策：「'+t+'」＝'+DIR[sp.d]+'。「反対」が付いたら逆へ';
+  if(t.includes('死ぬ気で'))return '対策：「死ぬ気で〜」は広告ではなく普通の指示。書いてある方向へ';
+  if(why==='time')return '対策：矢印か「上／下」の字だけを見て反射でスワイプ。白いバーが赤くなったら急ぐ';
+  return '対策：書いてある方向にそのままスワイプ。指を戻すクセにも注意';
 }
 function makeCause(dir,why){
   const el=(performance.now()-t0)/1000,c={why,el,win:cur.win,spec:cur.spec,h:cur.el.dataset.h,input:dir};
   const sp=c.spec;
   if(why==='wrong'){c.title='逆方向にスワイプ';c.short='✕ 逆方向！ 正解は '+DIR[sp.d];
-    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」`,`正解 <span class="ok">${DIR[sp.d]}</span> ／ あなた <span class="no">${DIR[dir]}</span>`];c.tip=tipFor(sp)}
+    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」`,`正解 <span class="ok">${DIR[sp.d]}</span> ／ あなた <span class="no">${DIR[dir]}</span>`];c.tip=tipFor(sp,why)}
   else if(why==='time'){c.title='時間切れ（自動再生）';c.short='✕ 時間切れ… 正解は '+DIR[sp.d];
-    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」 正解 <span class="ok">${DIR[sp.d]}</span>`,`${c.win.toFixed(2)}秒以内にスワイプが必要だった`];c.tip=tipFor(sp)}
-  else if(why==='curse'){c.title='呪いゲージが満タン';c.short='✕ 「死」を見すぎて呪いが満タン';
-    c.lines=['「死」の動画を見ていた時間の合計が限界を超えた','ゲージは普通の動画の間に少しずつ回復する'];c.tip='「死」はできるだけ一瞬で飛ばす'}
-  else if(why==='stare'){c.title='「死」を飛ばせなかった';c.short='✕ 「死」を飛ばせなかった';
-    c.lines=[`「死」の動画は${c.win.toFixed(2)}秒以内にスワイプ`,'上下どちらでもOK'];c.tip=''}
-  else{c.title='画面から離れた';c.short='✕ 画面から離れた';c.lines=['再生中にタブやアプリを切り替えた'];c.tip=''}
+    c.lines=[`指示「${esc(sp.t||(sp.d==='up'?'↑':'↓'))}」 正解 <span class="ok">${DIR[sp.d]}</span>`,`${c.win.toFixed(2)}秒以内にスワイプが必要だった`];c.tip=tipFor(sp,why)}
+  else if(why==='ad'){c.title='「死」の広告を見すぎた';c.short='✕ 広告を見すぎた… 即スワイプで飛ばせる';
+    c.lines=[`見すぎゲージが満タン（${c.win.toFixed(2)}秒）`,'広告は<span class="ok">↑でも↓でも</span>飛ばせる'];c.tip='対策：黄色い「広告」マークが見えたら、方向を考えずに即スワイプ（スキップボタンでもOK）'}
+  else{c.title='画面から離れた';c.short='✕ 画面から離れた';c.lines=['再生中にタブやアプリを切り替えた'];c.tip='対策：プレイ中はタブやアプリを切り替えない'}
   return c;
 }
 function die(dir,why){
@@ -399,12 +418,8 @@ function die(dir,why){
   cause=makeCause(dir,why);
   const dm=$('#dmsg');dm.textContent=cause.short;dm.classList.add('on');
   st='dead';stopBeat();
-  if(cur.type!=='shi'){
-    for(const o of feed.querySelectorAll('.out'))o.remove();
-    const el=makeCard('shi');retire(cur.el,dir);place(el,dir);cur={type:'shi',el};
-  }
-  cur.el.querySelector('.timer').style.display='none';
-  curseEl.classList.remove('on');
+  for(const o of feed.querySelectorAll('.out'))o.remove();
+  const de=makeCard('dead');retire(cur.el,dir);place(de,dir);cur={type:'dead',el:de};
   phone.classList.remove('pulse');phone.classList.add('dead');
   doom();
   try{navigator.vibrate&&navigator.vibrate([60,40,200])}catch(e){}
@@ -416,7 +431,7 @@ function results(){
   if(isNew){best=score;try{localStorage.setItem('shi-reel-best',best)}catch(e){}}
   showBest();
   const c=cause,sp=c.spec;
-  const mini=sp?`<div class="mini" style="--h:${c.h}"><div class="scene"></div><div class="cue ${sp.k==='flip'?'big flip':sp.k}">${sp.k==='arrow'?ARROW(sp.d):''}${sp.t?`<span>${esc(sp.t)}</span>`:''}</div></div>`:'<div class="mini s"><b>死</b></div>';
+  const mini=c.why==='ad'?'<div class="mini adm"><i>広告</i><b>死</b></div>':sp?`<div class="mini" style="--h:${c.h}"><div class="scene"></div><div class="cue ${sp.k==='flip'?'big flip':sp.k}">${sp.k==='arrow'?ARROW(sp.d):''}${sp.t?`<span>${esc(sp.t)}</span>`:''}</div></div>`:'<div class="mini s"><b>死</b></div>';
   $('#cause').innerHTML=`${mini}<div><h3>死因：${c.title}</h3>${c.lines.map(l=>`<p>${l}</p>`).join('')}${c.tip?`<p class="tip">${esc(c.tip)}</p>`:''}</div>`;
   $('#final').textContent=score.toLocaleString();
   $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
@@ -426,27 +441,17 @@ function results(){
 }
 function loop(t){
   if(st!=='play')return;
-  const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
-  const el=(t-t0)/1000;
-  if(cur.type==='shi'){
-    curse+=dt;
-    if(curse>=CURSE_MAX)return die('up','curse');
-    if(el>=cur.win)return die('up','stare');
-  }else{
-    curse=Math.max(0,curse-dt*.35);
-    if(el>=cur.win)return die('up','time');
-  }
+    const el=(t-t0)/1000;
+  if(el>=cur.win)return die('up',cur.type==='shi'?'ad':'time');
   const left=Math.max(0,1-el/cur.win);
-  cur.bar.style.transform=`scaleX(${left})`;
-  cur.el.classList.toggle('warn',left<.35);
-  curseBar.style.transform=`scaleX(${curse/CURSE_MAX})`;
-  curseEl.classList.toggle('on',curse>.02);
+  if(cur.type==='shi')cur.bar.style.transform=`scaleX(${1-left})`;
+  else{cur.bar.style.transform=`scaleX(${left})`;cur.el.classList.toggle('warn',left<.35)}
   requestAnimationFrame(loop);
 }
 
 /* ===== 入力 ===== */
 let py=null,pid=null,ptime=0;
-feed.addEventListener('pointerdown',e=>{if(st!=='play')return;py=e.clientY;pid=e.pointerId;ptime=performance.now();try{feed.setPointerCapture(pid)}catch(_){}});
+feed.addEventListener('pointerdown',e=>{if(st!=='play')return;if(e.target.closest('.skip')){e.preventDefault();return swipe('up')}py=e.clientY;pid=e.pointerId;ptime=performance.now();try{feed.setPointerCapture(pid)}catch(_){}});
 feed.addEventListener('pointermove',e=>{
   if(py===null||e.pointerId!==pid||!cur)return;
   const dy=e.clientY-py;
