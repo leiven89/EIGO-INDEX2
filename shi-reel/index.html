@@ -185,6 +185,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabs2 button[aria-selected=true]{background:#fff;color:#000}
 .bstat{min-height:20px;margin:0 0 8px;color:var(--dim);font-size:13px;font-weight:700}
 .entry small{display:block;color:var(--dim);font-size:13px;margin-top:6px}
+#rinfo{font-weight:800;color:#ffe14a;text-align:center}
+.rbox{margin:0 0 10px}.rbox summary{cursor:pointer;color:var(--dim);font-weight:800;font-size:14px;min-height:32px}.rbox .entry{margin-top:6px}
 @media(prefers-reduced-motion:reduce){.scene,.scene i{animation:none!important}.phone.dead{animation:none}}
 </style>
 </head>
@@ -250,6 +252,7 @@ button{font:inherit;color:inherit;cursor:pointer}
         <div><input id="ename" maxlength="10" placeholder="ななし" autocomplete="off" enterkeyhint="done"><button type="submit" id="eBtn">登録</button></div>
         <small id="eNote"></small>
       </form>
+      <div class="entry" id="rinfo" hidden></div>
       <div class="rank" id="rank"></div>
       <div class="stats">
         <div><b id="sN">0</b><small>スワイプ</small></div>
@@ -264,6 +267,12 @@ button{font:inherit;color:inherit;cursor:pointer}
       <h2>ランキング</h2>
       <div class="tabs2" role="tablist"><button role="tab" id="tabG" aria-selected="true">みんな</button><button role="tab" id="tabL" aria-selected="false">この端末</button></div>
       <p class="bstat" id="bstat"></p>
+      <details class="rbox" id="renameBox" hidden><summary>名前を変える</summary>
+      <form class="entry" id="rename">
+        <label for="rname">あなたの名前（ランキングに表示）</label>
+        <div><input id="rname" maxlength="10" autocomplete="off" enterkeyhint="done"><button type="submit" id="rBtn">変更</button></div>
+        <small id="rNote"></small>
+      </form></details>
       <ol class="lb" id="lb"></ol>
       <button class="btn" id="boardPlay">再生する</button>
       <button class="btn2" id="boardBack">もどる</button>
@@ -299,13 +308,20 @@ const kfmt=()=>{const v=Math.random()*40;return v<1?(Math.random()*9000+500|0)+'
 
 let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,prevShi=false;
 let best=0;try{best=+localStorage.getItem('shi-reel-best')||0}catch(e){}
-/* ===== ランキング：みんな（Supabase）＋この端末（localStorage） ===== */
+/* ===== ランキング：みんな（Supabase・1人1行のベスト更新制）＋この端末（localStorage） ===== */
 const SB_URL='https://prwlowkninhwbsdkgjvi.supabase.co',SB_KEY='sb_publishable_g-4lfOPMOzaW7DNcrs41Gg_i1qpkou-';
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const RK='shi-reel-rank';
-let board=[];try{board=JSON.parse(localStorage.getItem(RK)||'[]');if(!Array.isArray(board))board=[]}catch(e){board=[]}
+let board=[];try{board=JSON.parse(LS(RK)||'[]');if(!Array.isArray(board))board=[]}catch(e){board=[]}
 board=board.filter(r=>r&&typeof r.score==='number');
-let lastName='';try{lastName=localStorage.getItem('shi-reel-name')||''}catch(e){}
-let lNote='',entry=null,hiId=null,hiG=null,boardFrom='start',tab='g',gBoard=null,gState='idle';
+let lastName=LS('shi-reel-name')||'';
+// 本人確認用の合言葉（この端末だけに保存。サーバーにはハッシュしか残らない）
+let token=LS('shi-reel-token');
+if(!token||token.length<32){const a=new Uint8Array(32);crypto.getRandomValues(a);token=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');LS('shi-reel-token',token)}
+let me=null;try{me=JSON.parse(LS('shi-reel-me')||'null')}catch(e){}
+if(!me||typeof me.id!=='string')me=null;
+const saveMe=()=>LS('shi-reel-me',JSON.stringify(me));
+let run=null,curRun=null,pending=null,lNote='',hiId=null,boardFrom='start',tab='g',gBoard=null,gState='idle';
 if(board[0])best=Math.max(best,board[0].score);
 const escH=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const md=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()}`};
@@ -313,37 +329,60 @@ async function sb(path,opt={}){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
   try{
     const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,...(opt.headers||{})},signal:ctl.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,300));
     return r.status===204?null:r.json();
   }finally{clearTimeout(tm)}
 }
+const rpc=(fn,args)=>sb('rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+const ERR={'too fast':'記録を確認できませんでした（プレイ時間が短すぎます）','bad run':'記録を確認できませんでした。もう一度遊んでね','run expired':'時間が経ちすぎて登録できませんでした','too many signups':'この回線からの新規登録が多すぎます。明日また試してね','slow down':'少し待ってからもう一度試してね','bad name':'名前は1〜10文字にしてね','implausible':'この記録は登録できませんでした','not registered':'まだランキングに登録されていません'};
+const errMsg=e=>{const m=String(e&&e.message||'');for(const k in ERR)if(m.includes(k))return ERR[k];return 'みんなのランキングにつながりませんでした'};
+function startRun(){run=rpc('start_run').then(id=>typeof id==='string'?id:null).catch(e=>{console.warn('ranking',e);return null})}
 async function loadGlobal(){
   gState='loading';renderAll();
-  try{const rows=await sb('scores?select=id,name,score,n,cause,created_at&order=score.desc,created_at.asc&limit=50');gBoard=Array.isArray(rows)?rows:[];gState='ok'}
+  try{const rows=await rpc('get_ranking',{p_limit:50});gBoard=Array.isArray(rows)?rows:[];gState='ok';
+    if(me){const i=gBoard.findIndex(r=>r.id===me.id);if(i>=0){me.rank=i+1;me.best=gBoard[i].best;me.name=gBoard[i].name;saveMe()}}}
   catch(e){console.warn('ranking',e);gState='err'}
   renderAll();
 }
+async function submitOnline(name,en,rid){
+  if(!rid)throw new Error('no run');
+  const res=await rpc('submit_score',{p_token:token,p_run:rid,p_name:name,p_score:en.score,p_n:en.n,p_combo:en.combo,p_cause:en.cause});
+  me={id:res.id,name:res.name,best:res.best,rank:res.rank};saveMe();
+  return res;
+}
 const qualifiesL=v=>v>0&&(board.length<10||v>board[board.length-1].score);
-const placeIn=(rows,v)=>rows.filter(r=>r.score>=v).length+1;
+function saveLocal(en){
+  if(!qualifiesL(en.score))return;
+  const d=new Date(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  board.push({id,name:(me&&me.name)||lastName||'あなた',...en,date:`${d.getMonth()+1}/${d.getDate()}`});
+  board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
+  LS(RK,JSON.stringify(board));hiId=id;
+}
 function listHTML(rows,max,hi,global){
   if(!rows.length)return '<li class="empty">まだ記録がありません。最初の1人になろう</li>';
-  return rows.slice(0,max).map((r,i)=>`<li class="${r.id===hi?'me':''}"><b>${i+1}</b><span>${escH(r.name)}</span><em>${Number(r.score).toLocaleString()}</em><small>${Number(r.n)||0}本・${escH(r.cause||'')}・${escH(global?md(r.created_at):(r.date||''))}</small></li>`).join('');
+  return rows.slice(0,max).map((r,i)=>`<li class="${r.id===hi?'me':''}"><b>${i+1}</b><span>${escH(r.name)}</span><em>${Number(global?r.best:r.score).toLocaleString()}</em><small>${Number(r.n)||0}本・${escH(r.cause||'')}・${escH(global?md(r.updated_at):(r.date||''))}</small></li>`).join('');
 }
 function renderAll(){
-  const useG=gState==='ok';
+  const useG=gState==='ok',myId=me&&me.id;
   $('#sideH').textContent=useG?'みんなのランキング':'この端末のランキング';
-  $('#sideLb').innerHTML=useG?listHTML(gBoard,5,hiG,true):listHTML(board,5,hiId,false);
+  $('#sideLb').innerHTML=useG?listHTML(gBoard,5,myId,true):listHTML(board,5,hiId,false);
   $('#tabG').setAttribute('aria-selected',tab==='g');$('#tabL').setAttribute('aria-selected',tab==='l');
   const st=$('#bstat');
+  $('#renameBox').hidden=!(tab==='g'&&me&&useG);
   if(tab==='l'){st.textContent=lNote||'この端末で遊んだ記録のトップ10';$('#lb').innerHTML=listHTML(board,10,hiId,false);return}
-  if(gState==='ok'){st.textContent='全国のプレイヤーのトップ50';$('#lb').innerHTML=listHTML(gBoard,50,hiG,true)}
+  if(useG){
+    st.textContent=me?`あなた：第${me.rank||'?'}位（ベスト ${Number(me.best).toLocaleString()}）・1人1つ、自己ベストで自動更新`:'トップ50・1人1つ、自己ベストで自動更新';
+    $('#lb').innerHTML=listHTML(gBoard,50,myId,true);
+  }
   else if(gState==='err'){st.textContent='みんなのランキングに接続できませんでした。「この端末」の記録は見られます';$('#lb').innerHTML=''}
   else{st.textContent='読み込み中…';$('#lb').innerHTML=''}
 }
 const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString();renderAll()};
 showBest();loadGlobal();
 function openBoard(from,t){
-  boardFrom=from;if(t)tab=t;renderAll();
+  boardFrom=from;if(t)tab=t;
+  if(me)$('#rname').value=me.name;$('#rNote').textContent='';
+  renderAll();
   if(gState!=='loading'&&(gState==='err'||from==='start'))loadGlobal();
   $('#start').hidden=true;$('#over').hidden=true;$('#board').hidden=false;$('#boardPlay').focus();
 }
@@ -459,7 +498,7 @@ function nextCard(dir){
 
 /* ===== 進行 ===== */
 function start(){
-  initAudio();
+  initAudio();startRun();
   st='play';score=0;combo=0;maxCombo=0;perf=0;n=0;bpm=96;prevShi=false;cur=null;
   feed.innerHTML='';phone.classList.remove('dead');
   $('#start').hidden=true;$('#over').hidden=true;
@@ -538,17 +577,28 @@ function results(){
   $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
   $('#rank').textContent=rankOf(score);
   $('#sN').textContent=Math.max(0,n-1);$('#sC').textContent=maxCombo;$('#sP').textContent=perf;
-  hiId=null;hiG=null;lNote='';
-  entry=score>0?{score,n:Math.max(0,n-1),combo:maxCombo,cause:c.title}:null;
-  $('#entry').hidden=!entry;
-  $('#over').hidden=false;
-  if(entry){
-    const gp=gState==='ok'?placeIn(gBoard,score):0;
-    $('#eLabel').textContent=gp&&gp<=50?`みんなの中で第${gp}位！ 名前を登録`:'ランキングに名前を登録';
-    $('#eNote').textContent=gState==='ok'?'登録すると全国のランキングに載ります':'みんなのランキングに接続できないため、この端末にだけ保存します';
+  hiId=null;lNote='';pending=null;curRun=run;
+  const en=score>0?{score,n:Math.max(0,n-1),combo:maxCombo,cause:c.title}:null;
+  if(en)saveLocal(en);
+  showBest();
+  const info=t=>{$('#rinfo').textContent=t;$('#rinfo').hidden=!t};
+  $('#entry').hidden=true;info('');
+  $('#over').hidden=false;$('#again').focus();
+  if(!en)return;
+  if(!me){
+    pending=en;
+    const gp=gState==='ok'?gBoard.filter(r=>r.best>=en.score).length+1:0;
+    $('#eLabel').textContent=gp&&gp<=50?`みんなの中で第${gp}位！ 名前を登録`:'みんなのランキングに名前を登録';
+    $('#eNote').textContent='登録は1回だけ。次からは自己ベストを出すたびに自動で更新されます';
     $('#eBtn').disabled=false;$('#eBtn').textContent='登録';
-    $('#ename').value=lastName;if(matchMedia('(pointer:fine)').matches)$('#ename').focus();else $('#again').focus();
-  }else $('#again').focus();
+    $('#ename').value=lastName;$('#entry').hidden=false;
+    if(matchMedia('(pointer:fine)').matches)$('#ename').focus();
+  }else if(en.score>me.best){
+    info('ベスト更新！ ランキングを更新しています…');
+    (async()=>{try{const res=await submitOnline(me.name,en,await curRun);
+      info(res.improved?`ベスト更新！ みんなの中で第${res.rank}位になりました`:`ランキング登録済み（ベスト ${Number(res.best).toLocaleString()}）`);loadGlobal()}
+      catch(e){console.warn('ranking',e);info('ランキングを更新できませんでした：'+errMsg(e))}})();
+  }else info(`ランキング登録済み：${me.name}（ベスト ${Number(me.best).toLocaleString()}・第${me.rank||'?'}位）`);
 }
 function loop(t){
   if(st!=='play')return;
@@ -607,28 +657,30 @@ $('#boardBack').addEventListener('click',()=>{$('#board').hidden=true;$(boardFro
 $('#tabG').addEventListener('click',()=>{tab='g';renderAll();if(gState==='err')loadGlobal()});
 $('#tabL').addEventListener('click',()=>{tab='l';renderAll()});
 $('#entry').addEventListener('submit',async e=>{
-  e.preventDefault();if(!entry)return;
-  const name=$('#ename').value.trim().slice(0,10)||'ななし',en=entry;entry=null;
-  lastName=name;try{localStorage.setItem('shi-reel-name',name)}catch(_){}
+  e.preventDefault();if(!pending)return;
+  const name=$('#ename').value.trim().slice(0,10)||'ななし',en=pending;
+  lastName=name;LS('shi-reel-name',name);
   $('#eBtn').disabled=true;$('#eBtn').textContent='送信中…';$('#ename').blur();
-  if(qualifiesL(en.score)){
-    const d=new Date(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    board.push({id,name,...en,date:`${d.getMonth()+1}/${d.getDate()}`});
-    board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
-    try{localStorage.setItem(RK,JSON.stringify(board))}catch(_){}
-    hiId=id;
-  }
-  let ok=false;
   try{
-    const rows=await sb('scores',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({name,score:en.score,n:en.n,combo:en.combo,cause:en.cause})});
-    hiG=rows&&rows[0]?rows[0].id:null;ok=true;
-  }catch(err){console.warn('ranking post',err)}
-  $('#entry').hidden=true;
-  if(ok){await loadGlobal();openBoard('over','g')}
-  else{lNote='みんなのランキングに送れませんでした。この端末には保存しました';showBest();openBoard('over','l')}
+    await submitOnline(name,en,await curRun);pending=null;
+    $('#entry').hidden=true;await loadGlobal();openBoard('over','g');
+  }catch(err){
+    console.warn('ranking',err);$('#eNote').textContent=errMsg(err);
+    const retry=/slow down|name/.test(String(err.message));
+    $('#eBtn').disabled=!retry;$('#eBtn').textContent=retry?'登録':'登録できません';
+  }
+});
+$('#rename').addEventListener('submit',async e=>{
+  e.preventDefault();if(!me)return;
+  const name=$('#rname').value.trim().slice(0,10);
+  if(!name||name===me.name)return;
+  $('#rBtn').disabled=true;
+  try{const res=await rpc('rename_player',{p_token:token,p_name:name});me.name=res.name;me.rank=res.rank;saveMe();lastName=name;LS('shi-reel-name',name);$('#rNote').textContent='名前を変更しました';await loadGlobal()}
+  catch(err){console.warn('ranking',err);$('#rNote').textContent=errMsg(err)}
+  $('#rBtn').disabled=false;
 });
 $('#copy').addEventListener('click',async()=>{
-  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」${hiG&&gBoard&&gBoard.some(r=>r.id===hiG)?'／みんなのランキング第'+(gBoard.findIndex(r=>r.id===hiG)+1)+'位':''}`;
+  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」${me&&me.rank?'／みんなのランキング第'+me.rank+'位':''}`;
   const b=$('#copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}
   setTimeout(()=>b.textContent='結果をコピー',1600);
