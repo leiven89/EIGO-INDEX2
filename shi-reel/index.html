@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>死を見るな</title>
-<meta name="claude:search" content="縦型ショート動画のリールを、表示される指示どおりにリズムよく上下スワイプしていくスコアアタックゲーム。「死」とだけ書かれた真っ黒な動画が流れてきたら即座に飛ばさないといけない。方向を間違えたり時間切れになると死を見てしまいゲームオーバー。BPMが上がってどんどん速くなる、ホラー風のリズム反射ゲーム。">
+<meta name="claude:search" content="縦型ショート動画のリールを、表示される指示どおりにリズムよく上下スワイプしていくスコアアタックゲーム。「死」とだけ書かれた真っ黒な動画が流れてきたら即座に飛ばさないといけない。方向を間違えたり時間切れになると死を見てしまいゲームオーバー。BPMが上がってどんどん速くなる、ホラー風のリズム反射ゲーム。名前を登録できるスコアランキング付き。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700;800&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
@@ -162,6 +162,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stats div{background:#ffffff12;border-radius:12px;padding:10px 4px}
 .stats b{display:block;font:400 22px/1.2 "Dela Gothic One"}
 .stats small{color:var(--dim);font-size:13px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lb{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px;text-align:left}
+.lb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:8px 12px;border-radius:12px;background:#ffffff12}
+.lb b{font:400 20px "Dela Gothic One";text-align:center}
+.lb li:nth-child(1) b{color:#ffd400}.lb li:nth-child(2) b{color:#d9e1ea}.lb li:nth-child(3) b{color:#e59a5b}
+.lb span{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb em{font:400 18px "Dela Gothic One";font-style:normal}
+.lb small{grid-column:2/4;color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li.me{background:#ff2a3d40;outline:2px solid var(--red)}
+.lb .empty{display:block;text-align:center;color:var(--dim)}
+.entry{margin:0 0 16px;padding:12px;border-radius:14px;background:#ffd4001f;border:1px solid #ffd40088;text-align:left}
+.entry label{display:block;font-weight:800;color:#ffe14a;margin-bottom:8px}
+.entry div{display:flex;gap:8px}
+.entry input{flex:1;min-height:48px;border-radius:10px;border:1px solid #fff5;background:#000;color:#fff;font:700 16px "M PLUS 1p";padding:0 12px;-webkit-user-select:text;user-select:text}
+.entry button{min-height:48px;padding:0 18px;border:0;border-radius:10px;background:#ffd400;color:#000;font:800 16px "M PLUS 1p"}
+.entry input:focus-visible,.entry button:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.side h3{font:800 14px "M PLUS 1p";color:var(--dim);margin:22px 0 8px}
+.side .lb li{padding:6px 10px}
 @media(prefers-reduced-motion:reduce){.scene,.scene i{animation:none!important}.phone.dead{animation:none}}
 </style>
 </head>
@@ -176,6 +194,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p><kbd>W</kbd><kbd>S</kbd> マウスのドラッグ・ホイールも可</p>
       <p><kbd>M</kbd> 音のオン・オフ</p>
       <div class="best"><small>自己ベスト</small><span id="sideBest">0</span></div>
+      <h3>この端末のランキング</h3>
+      <ol class="lb" id="sideLb"></ol>
     </div>
   </aside>
 
@@ -211,6 +231,7 @@ button{font:inherit;color:inherit;cursor:pointer}
         <li><em>♪</em><span>ビートに合わせてスワイプすると<b>PERFECT</b>。どんどん速くなる。</span></li>
       </ul>
       <button class="btn" id="go">再生する</button>
+      <button class="btn2" id="rankStart">ランキングを見る</button>
       <p class="hint">スワイプ・ドラッグ・ホイール・↑↓キーで操作 ／ 自己ベスト <b id="best">0</b></p>
     </section>
 
@@ -219,6 +240,10 @@ button{font:inherit;color:inherit;cursor:pointer}
       <div class="cause" id="cause"></div>
       <p class="big" id="final">0</p>
       <div class="new" id="newb"></div>
+      <form class="entry" id="entry" hidden>
+        <label for="ename">ランクイン！ 第<span id="ePlace">1</span>位 — 名前を登録</label>
+        <div><input id="ename" maxlength="10" placeholder="ななし" autocomplete="off" enterkeyhint="done"><button type="submit">登録</button></div>
+      </form>
       <div class="rank" id="rank"></div>
       <div class="stats">
         <div><b id="sN">0</b><small>スワイプ</small></div>
@@ -226,7 +251,15 @@ button{font:inherit;color:inherit;cursor:pointer}
         <div><b id="sP">0</b><small>PERFECT</small></div>
       </div>
       <button class="btn" id="again">もう一度見る</button>
-      <button class="btn2" id="copy">結果をコピー</button>
+      <div class="row2"><button class="btn2" id="rankRes">ランキング</button><button class="btn2" id="copy">結果をコピー</button></div>
+    </section>
+
+    <section class="ov" id="board" hidden>
+      <h2>ランキング</h2>
+      <p class="sub">この端末のトップ10</p>
+      <ol class="lb" id="lb"></ol>
+      <button class="btn" id="boardPlay">再生する</button>
+      <button class="btn2" id="boardBack">もどる</button>
     </section>
   </div>
 </main>
@@ -259,8 +292,25 @@ const kfmt=()=>{const v=Math.random()*40;return v<1?(Math.random()*9000+500|0)+'
 
 let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,prevShi=false;
 let best=0;try{best=+localStorage.getItem('shi-reel-best')||0}catch(e){}
-const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString()};
+/* ===== ランキング（この端末に保存） ===== */
+const RK='shi-reel-rank';
+let board=[];try{board=JSON.parse(localStorage.getItem(RK)||'[]');if(!Array.isArray(board))board=[]}catch(e){board=[]}
+board=board.filter(r=>r&&typeof r.score==='number');
+let lastName='';try{lastName=localStorage.getItem('shi-reel-name')||''}catch(e){}
+let entry=null,hiId=null,boardFrom='start';
+if(board[0])best=Math.max(best,board[0].score);
+const escH=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const qualifies=v=>v>0&&(board.length<10||v>board[board.length-1].score);
+const placeOf=v=>board.filter(r=>r.score>=v).length+1;
+function renderBoard(el,max){
+  el.innerHTML=board.length?board.slice(0,max).map((r,i)=>`<li class="${r.id===hiId?'me':''}"><b>${i+1}</b><span>${escH(r.name)}</span><em>${Number(r.score).toLocaleString()}</em><small>${Number(r.n)||0}本・${escH(r.cause||'')}・${escH(r.date||'')}</small></li>`).join(''):'<li class="empty">まだ記録がありません。最初の1人になろう</li>';
+}
+const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString();renderBoard($('#sideLb'),5)};
 showBest();
+function openBoard(from){
+  boardFrom=from;renderBoard($('#lb'),10);
+  $('#start').hidden=true;$('#over').hidden=true;$('#board').hidden=false;$('#boardPlay').focus();
+}
 
 /* ===== 音 ===== */
 let ac=null,master=null,muted=false,noiseBuf=null,sched=null,nextBeat=0,beatNo=0,beats=[];
@@ -452,7 +502,12 @@ function results(){
   $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
   $('#rank').textContent=rankOf(score);
   $('#sN').textContent=Math.max(0,n-1);$('#sC').textContent=maxCombo;$('#sP').textContent=perf;
-  $('#over').hidden=false;$('#again').focus();
+  hiId=null;
+  entry=qualifies(score)?{score,n:Math.max(0,n-1),combo:maxCombo,cause:c.title}:null;
+  $('#entry').hidden=!entry;
+  $('#over').hidden=false;
+  if(entry){$('#ePlace').textContent=placeOf(score);$('#ename').value=lastName;if(matchMedia('(pointer:fine)').matches)$('#ename').focus();else $('#again').focus()}
+  else $('#again').focus();
 }
 function loop(t){
   if(st!=='play')return;
@@ -492,6 +547,7 @@ phone.addEventListener('wheel',e=>{
 },{passive:false});
 addEventListener('keydown',e=>{
   const k=e.key;
+  if(e.target.tagName==='INPUT')return;
   if(k==='m'||k==='M'){toggleMute();return}
   if(st==='play'){
     if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();if(!e.repeat)swipe('up')}
@@ -503,8 +559,23 @@ function toggleMute(){muted=!muted;try{localStorage.setItem('shi-reel-mute',mute
 $('#mute').addEventListener('click',e=>{e.stopPropagation();toggleMute()});
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
+$('#boardPlay').addEventListener('click',start);
+$('#rankStart').addEventListener('click',()=>openBoard('start'));
+$('#rankRes').addEventListener('click',()=>openBoard('over'));
+$('#boardBack').addEventListener('click',()=>{$('#board').hidden=true;$(boardFrom==='over'?'#over':'#start').hidden=false;$(boardFrom==='over'?'#again':'#go').focus()});
+$('#entry').addEventListener('submit',e=>{
+  e.preventDefault();if(!entry)return;
+  const name=$('#ename').value.trim().slice(0,10)||'ななし';
+  lastName=name;try{localStorage.setItem('shi-reel-name',name)}catch(_){}
+  const d=new Date(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  board.push({id,name,...entry,date:`${d.getMonth()+1}/${d.getDate()}`});
+  board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
+  try{localStorage.setItem(RK,JSON.stringify(board))}catch(_){}
+  hiId=id;entry=null;$('#entry').hidden=true;$('#ename').blur();
+  showBest();openBoard('over');
+});
 $('#copy').addEventListener('click',async()=>{
-  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」`;
+  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」${hiId?'／ランキング第'+(board.findIndex(r=>r.id===hiId)+1)+'位':''}`;
   const b=$('#copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}
   setTimeout(()=>b.textContent='結果をコピー',1600);
