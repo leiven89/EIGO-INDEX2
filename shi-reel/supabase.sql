@@ -32,6 +32,23 @@ create table if not exists public.players (
   last_submit_at timestamptz not null default now()
 );
 create index if not exists players_best_idx on public.players (best desc, updated_at);
+alter table public.players add column if not exists legacy boolean not null default false;
+
+-- 旧ランキング（scores_old）の記録を新ランキングに戻す
+--  ・同じ名前が何件もある場合は、その名前のいちばん高い記録だけを1行として戻す
+--  ・戻した行は誰も合言葉を持っていないので、だれにも書き換えられない（固定の記録）
+--  ・何度実行しても二重には戻さない
+do $$ begin
+  if to_regclass('public.scores_old') is not null then
+    insert into public.players (token_hash, name, best, n, combo, cause, created_at, updated_at, last_submit_at, legacy)
+    select sha256(convert_to('legacy:' || gen_random_uuid()::text || clock_timestamp()::text, 'UTF8')),
+           s.name, s.score, coalesce(s.n, 0), coalesce(s.combo, 0), s.cause, s.created_at, s.created_at, s.created_at, true
+      from (select distinct on (name) * from public.scores_old
+             where score > 0 and char_length(name) between 1 and 10
+             order by name, score desc, created_at) s
+     where not exists (select 1 from public.players p where p.legacy and p.name = s.name);
+  end if;
+end $$;
 
 -- 1回分のプレイ（開始時刻を記録して、短すぎる記録をはじく）
 create table if not exists public.runs (
