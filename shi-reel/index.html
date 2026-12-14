@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>死を見るな</title>
-<meta name="claude:search" content="縦型ショート動画のリールを、表示される指示どおりにリズムよく上下スワイプしていくスコアアタックゲーム。「死」とだけ書かれた真っ黒な動画が流れてきたら即座に飛ばさないといけない。方向を間違えたり時間切れになると死を見てしまいゲームオーバー。BPMが上がってどんどん速くなる、ホラー風のリズム反射ゲーム。名前を登録できるスコアランキング付き。">
+<meta name="claude:search" content="縦型ショート動画のリールを、表示される指示どおりにリズムよく上下スワイプしていくスコアアタックゲーム。「死」とだけ書かれた真っ黒な動画が流れてきたら即座に飛ばさないといけない。方向を間違えたり時間切れになると死を見てしまいゲームオーバー。BPMが上がってどんどん速くなる、ホラー風のリズム反射ゲーム。名前を登録できる全国スコアランキングと端末内ランキング付き。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700;800&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
@@ -180,6 +180,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .entry input:focus-visible,.entry button:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
 .side h3{font:800 14px "M PLUS 1p";color:var(--dim);margin:22px 0 8px}
 .side .lb li{padding:6px 10px}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px;padding:4px;border-radius:12px;background:#ffffff14}
+.tabs2 button{min-height:44px;border:0;border-radius:9px;background:none;font:800 15px "M PLUS 1p";color:var(--dim)}
+.tabs2 button[aria-selected=true]{background:#fff;color:#000}
+.bstat{min-height:20px;margin:0 0 8px;color:var(--dim);font-size:13px;font-weight:700}
+.entry small{display:block;color:var(--dim);font-size:13px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){.scene,.scene i{animation:none!important}.phone.dead{animation:none}}
 </style>
 </head>
@@ -194,7 +199,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p><kbd>W</kbd><kbd>S</kbd> マウスのドラッグ・ホイールも可</p>
       <p><kbd>M</kbd> 音のオン・オフ</p>
       <div class="best"><small>自己ベスト</small><span id="sideBest">0</span></div>
-      <h3>この端末のランキング</h3>
+      <h3 id="sideH">みんなのランキング</h3>
       <ol class="lb" id="sideLb"></ol>
     </div>
   </aside>
@@ -241,8 +246,9 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p class="big" id="final">0</p>
       <div class="new" id="newb"></div>
       <form class="entry" id="entry" hidden>
-        <label for="ename">ランクイン！ 第<span id="ePlace">1</span>位 — 名前を登録</label>
-        <div><input id="ename" maxlength="10" placeholder="ななし" autocomplete="off" enterkeyhint="done"><button type="submit">登録</button></div>
+        <label for="ename" id="eLabel">ランキングに名前を登録</label>
+        <div><input id="ename" maxlength="10" placeholder="ななし" autocomplete="off" enterkeyhint="done"><button type="submit" id="eBtn">登録</button></div>
+        <small id="eNote"></small>
       </form>
       <div class="rank" id="rank"></div>
       <div class="stats">
@@ -256,7 +262,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
     <section class="ov" id="board" hidden>
       <h2>ランキング</h2>
-      <p class="sub">この端末のトップ10</p>
+      <div class="tabs2" role="tablist"><button role="tab" id="tabG" aria-selected="true">みんな</button><button role="tab" id="tabL" aria-selected="false">この端末</button></div>
+      <p class="bstat" id="bstat"></p>
       <ol class="lb" id="lb"></ol>
       <button class="btn" id="boardPlay">再生する</button>
       <button class="btn2" id="boardBack">もどる</button>
@@ -292,23 +299,52 @@ const kfmt=()=>{const v=Math.random()*40;return v<1?(Math.random()*9000+500|0)+'
 
 let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,prevShi=false;
 let best=0;try{best=+localStorage.getItem('shi-reel-best')||0}catch(e){}
-/* ===== ランキング（この端末に保存） ===== */
+/* ===== ランキング：みんな（Supabase）＋この端末（localStorage） ===== */
+const SB_URL='https://prwlowkninhwbsdkgjvi.supabase.co',SB_KEY='sb_publishable_g-4lfOPMOzaW7DNcrs41Gg_i1qpkou-';
 const RK='shi-reel-rank';
 let board=[];try{board=JSON.parse(localStorage.getItem(RK)||'[]');if(!Array.isArray(board))board=[]}catch(e){board=[]}
 board=board.filter(r=>r&&typeof r.score==='number');
 let lastName='';try{lastName=localStorage.getItem('shi-reel-name')||''}catch(e){}
-let entry=null,hiId=null,boardFrom='start';
+let lNote='',entry=null,hiId=null,hiG=null,boardFrom='start',tab='g',gBoard=null,gState='idle';
 if(board[0])best=Math.max(best,board[0].score);
 const escH=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const qualifies=v=>v>0&&(board.length<10||v>board[board.length-1].score);
-const placeOf=v=>board.filter(r=>r.score>=v).length+1;
-function renderBoard(el,max){
-  el.innerHTML=board.length?board.slice(0,max).map((r,i)=>`<li class="${r.id===hiId?'me':''}"><b>${i+1}</b><span>${escH(r.name)}</span><em>${Number(r.score).toLocaleString()}</em><small>${Number(r.n)||0}本・${escH(r.cause||'')}・${escH(r.date||'')}</small></li>`).join(''):'<li class="empty">まだ記録がありません。最初の1人になろう</li>';
+const md=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()}`};
+async function sb(path,opt={}){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,...(opt.headers||{})},signal:ctl.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
+    return r.status===204?null:r.json();
+  }finally{clearTimeout(tm)}
 }
-const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString();renderBoard($('#sideLb'),5)};
-showBest();
-function openBoard(from){
-  boardFrom=from;renderBoard($('#lb'),10);
+async function loadGlobal(){
+  gState='loading';renderAll();
+  try{const rows=await sb('scores?select=id,name,score,n,cause,created_at&order=score.desc,created_at.asc&limit=50');gBoard=Array.isArray(rows)?rows:[];gState='ok'}
+  catch(e){console.warn('ranking',e);gState='err'}
+  renderAll();
+}
+const qualifiesL=v=>v>0&&(board.length<10||v>board[board.length-1].score);
+const placeIn=(rows,v)=>rows.filter(r=>r.score>=v).length+1;
+function listHTML(rows,max,hi,global){
+  if(!rows.length)return '<li class="empty">まだ記録がありません。最初の1人になろう</li>';
+  return rows.slice(0,max).map((r,i)=>`<li class="${r.id===hi?'me':''}"><b>${i+1}</b><span>${escH(r.name)}</span><em>${Number(r.score).toLocaleString()}</em><small>${Number(r.n)||0}本・${escH(r.cause||'')}・${escH(global?md(r.created_at):(r.date||''))}</small></li>`).join('');
+}
+function renderAll(){
+  const useG=gState==='ok';
+  $('#sideH').textContent=useG?'みんなのランキング':'この端末のランキング';
+  $('#sideLb').innerHTML=useG?listHTML(gBoard,5,hiG,true):listHTML(board,5,hiId,false);
+  $('#tabG').setAttribute('aria-selected',tab==='g');$('#tabL').setAttribute('aria-selected',tab==='l');
+  const st=$('#bstat');
+  if(tab==='l'){st.textContent=lNote||'この端末で遊んだ記録のトップ10';$('#lb').innerHTML=listHTML(board,10,hiId,false);return}
+  if(gState==='ok'){st.textContent='全国のプレイヤーのトップ50';$('#lb').innerHTML=listHTML(gBoard,50,hiG,true)}
+  else if(gState==='err'){st.textContent='みんなのランキングに接続できませんでした。「この端末」の記録は見られます';$('#lb').innerHTML=''}
+  else{st.textContent='読み込み中…';$('#lb').innerHTML=''}
+}
+const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString();renderAll()};
+showBest();loadGlobal();
+function openBoard(from,t){
+  boardFrom=from;if(t)tab=t;renderAll();
+  if(gState!=='loading'&&(gState==='err'||from==='start'))loadGlobal();
   $('#start').hidden=true;$('#over').hidden=true;$('#board').hidden=false;$('#boardPlay').focus();
 }
 
@@ -502,12 +538,17 @@ function results(){
   $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
   $('#rank').textContent=rankOf(score);
   $('#sN').textContent=Math.max(0,n-1);$('#sC').textContent=maxCombo;$('#sP').textContent=perf;
-  hiId=null;
-  entry=qualifies(score)?{score,n:Math.max(0,n-1),combo:maxCombo,cause:c.title}:null;
+  hiId=null;hiG=null;lNote='';
+  entry=score>0?{score,n:Math.max(0,n-1),combo:maxCombo,cause:c.title}:null;
   $('#entry').hidden=!entry;
   $('#over').hidden=false;
-  if(entry){$('#ePlace').textContent=placeOf(score);$('#ename').value=lastName;if(matchMedia('(pointer:fine)').matches)$('#ename').focus();else $('#again').focus()}
-  else $('#again').focus();
+  if(entry){
+    const gp=gState==='ok'?placeIn(gBoard,score):0;
+    $('#eLabel').textContent=gp&&gp<=50?`みんなの中で第${gp}位！ 名前を登録`:'ランキングに名前を登録';
+    $('#eNote').textContent=gState==='ok'?'登録すると全国のランキングに載ります':'みんなのランキングに接続できないため、この端末にだけ保存します';
+    $('#eBtn').disabled=false;$('#eBtn').textContent='登録';
+    $('#ename').value=lastName;if(matchMedia('(pointer:fine)').matches)$('#ename').focus();else $('#again').focus();
+  }else $('#again').focus();
 }
 function loop(t){
   if(st!=='play')return;
@@ -563,19 +604,31 @@ $('#boardPlay').addEventListener('click',start);
 $('#rankStart').addEventListener('click',()=>openBoard('start'));
 $('#rankRes').addEventListener('click',()=>openBoard('over'));
 $('#boardBack').addEventListener('click',()=>{$('#board').hidden=true;$(boardFrom==='over'?'#over':'#start').hidden=false;$(boardFrom==='over'?'#again':'#go').focus()});
-$('#entry').addEventListener('submit',e=>{
+$('#tabG').addEventListener('click',()=>{tab='g';renderAll();if(gState==='err')loadGlobal()});
+$('#tabL').addEventListener('click',()=>{tab='l';renderAll()});
+$('#entry').addEventListener('submit',async e=>{
   e.preventDefault();if(!entry)return;
-  const name=$('#ename').value.trim().slice(0,10)||'ななし';
+  const name=$('#ename').value.trim().slice(0,10)||'ななし',en=entry;entry=null;
   lastName=name;try{localStorage.setItem('shi-reel-name',name)}catch(_){}
-  const d=new Date(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  board.push({id,name,...entry,date:`${d.getMonth()+1}/${d.getDate()}`});
-  board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
-  try{localStorage.setItem(RK,JSON.stringify(board))}catch(_){}
-  hiId=id;entry=null;$('#entry').hidden=true;$('#ename').blur();
-  showBest();openBoard('over');
+  $('#eBtn').disabled=true;$('#eBtn').textContent='送信中…';$('#ename').blur();
+  if(qualifiesL(en.score)){
+    const d=new Date(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    board.push({id,name,...en,date:`${d.getMonth()+1}/${d.getDate()}`});
+    board.sort((a,b)=>b.score-a.score);board=board.slice(0,10);
+    try{localStorage.setItem(RK,JSON.stringify(board))}catch(_){}
+    hiId=id;
+  }
+  let ok=false;
+  try{
+    const rows=await sb('scores',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({name,score:en.score,n:en.n,combo:en.combo,cause:en.cause})});
+    hiG=rows&&rows[0]?rows[0].id:null;ok=true;
+  }catch(err){console.warn('ranking post',err)}
+  $('#entry').hidden=true;
+  if(ok){await loadGlobal();openBoard('over','g')}
+  else{lNote='みんなのランキングに送れませんでした。この端末には保存しました';showBest();openBoard('over','l')}
 });
 $('#copy').addEventListener('click',async()=>{
-  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」${hiId?'／ランキング第'+(board.findIndex(r=>r.id===hiId)+1)+'位':''}`;
+  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／死因「${cause?cause.title:''}」／最大コンボ ${maxCombo}／称号「${rankOf(score)}」${hiG&&gBoard&&gBoard.some(r=>r.id===hiG)?'／みんなのランキング第'+(gBoard.findIndex(r=>r.id===hiG)+1)+'位':''}`;
   const b=$('#copy');
   try{await navigator.clipboard.writeText(txt);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}
   setTimeout(()=>b.textContent='結果をコピー',1600);
