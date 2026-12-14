@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>死を見るな</title>
+<meta name="claude:search" content="縦型ショート動画のリールを、表示される指示どおりにリズムよく上下スワイプしていくスコアアタックゲーム。「死」とだけ書かれた真っ黒な動画が流れてきたら即座に飛ばさないといけない。方向を間違えたり時間切れになると死を見てしまいゲームオーバー。BPMが上がってどんどん速くなる、ホラー風のリズム反射ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@500;700;800&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0406;--red:#ff2a3d;--ink:#fff;--dim:#ffffffb3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS 1p",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.stage{height:100dvh;display:flex;align-items:center;justify-content:center;gap:56px;padding:12px;background:radial-gradient(ellipse at 50% 40%,#3a0a10 0,#0c0406 70%)}
+.side{display:none;max-width:380px}
+.side h1{font:400 64px/1 "Dela Gothic One",sans-serif;margin:0 0 18px;writing-mode:vertical-rl;letter-spacing:.08em;color:var(--red);text-shadow:0 0 40px #ff2a3d55}
+.side p{color:var(--dim);margin:0 0 6px;font-size:15px}
+.side kbd{display:inline-block;min-width:28px;padding:1px 7px;border:1px solid #ffffff44;border-bottom-width:3px;border-radius:6px;font:700 14px "M PLUS 1p";text-align:center;margin-right:4px}
+.side .best{font:400 40px/1.1 "Dela Gothic One";color:#fff;margin-top:22px}
+.side .best small{display:block;font:700 13px "M PLUS 1p";color:var(--dim)}
+@media(min-width:860px){.side{display:flex;gap:28px;align-items:flex-start}}
+.phone{position:relative;height:min(100%,900px);aspect-ratio:9/16;max-width:100%;background:#000;border-radius:28px;overflow:hidden;box-shadow:0 0 0 10px #1a1012,0 0 0 11px #3a2226,0 30px 80px #000c;touch-action:none}
+@media(max-width:560px){.stage{padding:0}.phone{height:100%;width:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}}
+.feed{position:absolute;inset:0 0 56px;overflow:hidden;cursor:grab}
+.feed:active{cursor:grabbing}
+.card{position:absolute;inset:0;will-change:transform}
+.card.go{transition:transform .14s cubic-bezier(.2,.8,.3,1)}
+/* 動画っぽい背景 */
+.scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 72% 46%),hsl(calc(var(--h) + 50) 70% 18%))}
+.scene i{position:absolute;display:block}
+.orbs i{border-radius:50%;background:hsl(calc(var(--h) + 140) 95% 72% / .55);filter:blur(6px);animation:fl 2.6s ease-in-out infinite alternate}
+.orbs i:nth-child(1){width:46%;aspect-ratio:1;left:-8%;top:8%}
+.orbs i:nth-child(2){width:30%;aspect-ratio:1;right:6%;top:30%;animation-delay:-1s}
+.orbs i:nth-child(3){width:58%;aspect-ratio:1;left:24%;bottom:6%;animation-delay:-2s}
+.orbs i:nth-child(4){width:16%;aspect-ratio:1;left:14%;top:52%;animation-delay:-.5s}
+.orbs i:nth-child(5){width:22%;aspect-ratio:1;right:-4%;bottom:30%;animation-delay:-1.6s}
+@keyframes fl{to{transform:translate(12%,-10%) scale(1.15)}}
+.stripes .scene{background:repeating-linear-gradient(45deg,hsl(var(--h) 75% 50%) 0 28px,hsl(calc(var(--h) + 30) 70% 30%) 28px 56px);background-size:80px 80px;animation:st 1s linear infinite}
+@keyframes st{to{background-position:80px 0}}
+.bars .scene i{bottom:22%;width:12%;height:40%;background:hsl(calc(var(--h) + 160) 90% 70%);transform-origin:bottom;border-radius:6px 6px 0 0;animation:eq .5s ease-in-out infinite alternate}
+.bars i:nth-child(1){left:8%}.bars i:nth-child(2){left:26%;animation-delay:-.2s}.bars i:nth-child(3){left:44%;animation-delay:-.35s}.bars i:nth-child(4){left:62%;animation-delay:-.1s}.bars i:nth-child(5){left:80%;animation-delay:-.4s}
+@keyframes eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.rings .scene i{left:50%;top:44%;width:30%;aspect-ratio:1;margin:-15% 0 0 -15%;border-radius:50%;border:6px solid hsl(calc(var(--h) + 180) 90% 75% / .7);animation:rg 2s linear infinite}
+.rings i:nth-child(2){animation-delay:-.4s}.rings i:nth-child(3){animation-delay:-.8s}.rings i:nth-child(4){animation-delay:-1.2s}.rings i:nth-child(5){animation-delay:-1.6s}
+@keyframes rg{from{transform:scale(.2);opacity:1}to{transform:scale(3.4);opacity:0}}
+.v::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,#000a);pointer-events:none}
+/* 指示 */
+.cue{position:absolute;left:0;right:0;top:34%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;pointer-events:none}
+.cue svg{width:34%;max-width:150px;filter:drop-shadow(0 6px 0 #0008)}
+.cue span{font:400 clamp(34px,10vw,62px)/1.1 "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:8px #000;paint-order:stroke fill;text-align:center;padding:0 12px}
+.cue.big span{font-size:clamp(90px,30vw,170px)}
+.cue.flip span{transform:rotate(180deg)}
+.phone.pulse .cue{animation:bump .16s ease-out}
+@keyframes bump{from{transform:translateY(-50%) scale(1.1)}to{transform:translateY(-50%) scale(1)}}
+.acts{position:absolute;right:10px;bottom:90px;display:flex;flex-direction:column;gap:16px;align-items:center;z-index:2;font:700 12px "M PLUS 1p"}
+.acts div{display:flex;flex-direction:column;align-items:center;gap:2px;text-shadow:0 1px 3px #000}
+.acts svg{width:34px;height:34px;filter:drop-shadow(0 1px 2px #0008)}
+.acts .av{width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:hsl(calc(var(--h) + 200) 60% 55%)}
+.meta{position:absolute;left:14px;right:70px;bottom:18px;z-index:2;font-size:14px;line-height:1.45;text-shadow:0 1px 3px #000}
+.meta b{font-weight:800;font-size:15px}
+.meta p{margin:4px 0}
+.meta small{font-size:13px;opacity:.85}
+.timer{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffffff33;z-index:3}
+.timer i{display:block;height:100%;background:#fff;transform-origin:left}
+.warn .timer i{background:var(--red)}
+/* 死 */
+.shi{background:#000;display:grid;place-items:center}
+.shi b{font:800 clamp(120px,42vw,260px)/1 "Shippori Mincho B1",serif;color:#fff}
+.shi .timer{background:#ffffff14}
+.shi .timer i{background:#ffffff55}
+.phone.dead .shi b{animation:stare 1.6s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes stare{40%{color:#fff}to{transform:scale(1.7);color:#ff1428;filter:drop-shadow(0 0 30px #ff1428)}}
+.phone.dead{animation:shake .4s linear}
+@keyframes shake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,5px)}}
+/* HUD */
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 0;z-index:5;pointer-events:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;text-shadow:0 1px 4px #000}
+.score{font:400 30px/1 "Dela Gothic One",sans-serif}
+.combo{font:800 13px "M PLUS 1p";color:#ffe14a;min-height:20px}
+.tabs{font:800 15px "M PLUS 1p";padding-top:4px;display:flex;gap:14px}
+.tabs span{opacity:.6}.tabs b{border-bottom:2px solid #fff;padding-bottom:2px}
+.rt{justify-self:end;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.bpm{font:800 13px "M PLUS 1p";display:flex;align-items:center;gap:6px}
+.bpm i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+.phone.pulse .bpm i{animation:dot .2s ease-out}
+@keyframes dot{from{transform:scale(1.8);box-shadow:0 0 12px var(--red)}}
+.mute{pointer-events:auto;width:44px;height:44px;margin:-6px -8px 0 0;border:0;background:none;display:grid;place-items:center}
+.mute svg{width:24px;height:24px}
+.curse{position:absolute;left:14px;right:14px;top:calc(76px + env(safe-area-inset-top));height:6px;border-radius:3px;background:#ffffff22;z-index:5;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .2s}
+.curse.on{opacity:1}
+.curse i{display:block;height:100%;background:var(--red);transform-origin:left;transform:scaleX(0)}
+.judge{position:absolute;left:0;right:0;top:56%;text-align:center;z-index:6;pointer-events:none;font:400 34px/1 "Dela Gothic One",sans-serif;opacity:0}
+.judge small{display:block;font:800 16px "M PLUS 1p";margin-top:6px}
+.judge.show{animation:pop .5s ease-out}
+.judge.p{color:#ffe14a}.judge.g{color:#8ff0ff}.judge.s{color:#fff}
+@keyframes pop{0%{opacity:1;transform:scale(1.4)}20%{transform:scale(1)}70%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;padding-bottom:env(safe-area-inset-bottom);background:#000;display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ffffff1a;z-index:4}
+.nav svg{width:26px;height:26px;opacity:.85}
+.nav .plus{width:44px;height:28px;border-radius:8px;background:#fff;color:#000;display:grid;place-items:center;box-shadow:-3px 0 0 #2ee6ff,3px 0 0 var(--red)}
+.nav .plus svg{width:18px;height:18px;opacity:1}
+/* オーバーレイ */
+.ov{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;padding:28px 26px;background:#000000d9;backdrop-filter:blur(4px);overflow-y:auto}
+.ov[hidden]{display:none}
+.ov h2{font:400 clamp(44px,13vw,64px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 4px;color:var(--red)}
+.ov .sub{color:var(--dim);margin:0 0 20px;font-weight:700}
+.rules{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:10px;font-size:15px}
+.rules li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
+.rules em{font:400 22px/1 "Dela Gothic One";font-style:normal;text-align:center;background:#ffffff14;border-radius:10px;padding:8px 0}
+.rules li:nth-child(2) em{background:#000;border:1px solid #fff4;font-family:"Shippori Mincho B1",serif;font-weight:800}
+.btn{display:block;width:100%;min-height:56px;border:0;border-radius:14px;background:var(--red);font:400 22px "Dela Gothic One",sans-serif;color:#fff;box-shadow:0 6px 0 #8a0613}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8a0613}
+.btn:focus-visible,.btn2:focus-visible,.mute:focus-visible{outline:3px solid #ffe14a;outline-offset:3px}
+.btn2{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid #ffffff44;border-radius:14px;background:none;font-weight:800}
+.hint{color:var(--dim);font-size:13px;margin:14px 0 0;text-align:center}
+.res{text-align:center}
+.res .why{color:var(--dim);font-weight:700;margin:0 0 14px}
+.res .big{font:400 clamp(56px,18vw,84px)/1 "Dela Gothic One";margin:0}
+.res .new{color:#ffe14a;font-weight:800;min-height:24px}
+.res .rank{display:inline-block;margin:8px 0 18px;padding:4px 14px;border:1px solid var(--red);border-radius:99px;color:#fff;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:22px}
+.stats div{background:#ffffff12;border-radius:12px;padding:10px 4px}
+.stats b{display:block;font:400 22px/1.2 "Dela Gothic One"}
+.stats small{color:var(--dim);font-size:13px}
+@media(prefers-reduced-motion:reduce){.scene,.scene i{animation:none!important}.phone.dead{animation:none}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside class="side">
+    <h1>死を見るな</h1>
+    <div>
+      <p>指示どおりにリールを上下スワイプ。</p>
+      <p>「死」だけの動画は即スキップ。</p>
+      <p style="margin-top:18px"><kbd>↑</kbd><kbd>↓</kbd> キーでもスワイプ</p>
+      <p><kbd>W</kbd><kbd>S</kbd> マウスのドラッグ・ホイールも可</p>
+      <p><kbd>M</kbd> 音のオン・オフ</p>
+      <div class="best"><small>自己ベスト</small><span id="sideBest">0</span></div>
+    </div>
+  </aside>
+
+  <div class="phone" id="phone">
+    <div class="feed" id="feed"></div>
+
+    <div class="hud">
+      <div><div class="score" id="score">0</div><div class="combo" id="combo"></div></div>
+      <div class="tabs"><span>フォロー中</span><b>おすすめ</b></div>
+      <div class="rt">
+        <button class="mute" id="mute" aria-label="音のオン・オフ"></button>
+        <div class="bpm"><i></i><span id="bpm">BPM 96</span></div>
+      </div>
+    </div>
+    <div class="curse" id="curse"><i></i></div>
+    <div class="judge" id="judge"></div>
+
+    <nav class="nav" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+      <span class="plus"><svg viewBox="0 0 24 24" stroke="#000" stroke-width="3.5"><path d="M12 4v16M4 12h16"/></svg></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M3 5h18v12H8l-5 4z"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>
+    </nav>
+
+    <section class="ov" id="start">
+      <h2>死を見るな</h2>
+      <p class="sub">見てはいけないリール</p>
+      <ul class="rules">
+        <li><em>↑↓</em><span>画面の指示どおりに、リールを<b>上か下へスワイプ</b>。</span></li>
+        <li><em>死</em><span>「死」とだけ書かれた動画が流れてきたら、<b>どちらでもいいので即スワイプ</b>して飛ばす。</span></li>
+        <li><em>✕</em><span>方向を間違える・時間切れ・死を見つめすぎる → 死を見てしまい終了。</span></li>
+        <li><em>♪</em><span>ビートに合わせてスワイプすると<b>PERFECT</b>。どんどん速くなる。</span></li>
+      </ul>
+      <button class="btn" id="go">再生する</button>
+      <p class="hint">スワイプ・ドラッグ・ホイール・↑↓キーで操作 ／ 自己ベスト <b id="best">0</b></p>
+    </section>
+
+    <section class="ov res" id="over" hidden>
+      <h2>見てしまった</h2>
+      <p class="why" id="why"></p>
+      <p class="big" id="final">0</p>
+      <div class="new" id="newb"></div>
+      <div class="rank" id="rank"></div>
+      <div class="stats">
+        <div><b id="sN">0</b><small>スワイプ</small></div>
+        <div><b id="sC">0</b><small>最大コンボ</small></div>
+        <div><b id="sP">0</b><small>PERFECT</small></div>
+      </div>
+      <button class="btn" id="again">もう一度見る</button>
+      <button class="btn2" id="copy">結果をコピー</button>
+    </section>
+  </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const phone=$('#phone'),feed=$('#feed'),judge=$('#judge'),curseEl=$('#curse'),curseBar=$('#curse i');
+const R=a=>a[Math.random()*a.length|0];
+
+const USERS=['neko_mochi','tabi.log','kurage_daisuki','yoru_no_sanpo','ramen_kaidou','mizu_iro','hikari.0414','gomibako_tv','kaiju_mama','sakana_kun99','umi_to_sora','pan.pan.pan','shinya_2ji','omusubi_lab'];
+const CAPS=['これ見て笑った','最後まで見て','朝のルーティン','うちの猫が天才すぎる','秒で作れる夜食','知らないと損する裏技','この曲バズってるらしい','ねむい','今日の空きれいすぎ','誰か止めて','3秒でわかる雑学','深夜2時のテンション','このあと衝撃の展開','保存して後で見て'];
+const TAGS=['#おすすめ','#日常','#猫','#ショート','#バズれ','#夜更かし','#vlog','#fyp'];
+const SCENES=['orbs','stripes','bars','rings'];
+const RANKS=[[0,'通りすがり'],[3000,'暇つぶし勢'],[8000,'スワイプ職人'],[16000,'深夜の親指'],[30000,'アルゴリズムの支配者'],[50000,'死を知らぬ者']];
+const WHY={wrong:'逆にスワイプした先に「死」があった',time:'迷っているうちに自動再生された',stare:'「死」を見つめすぎた'};
+
+const ARROW=d=>`<svg viewBox="0 0 100 120" style="transform:rotate(${d==='up'?0:180}deg)"><path d="M50 4 94 54H66v62H34V54H6z" fill="#fff" stroke="#000" stroke-width="6" stroke-linejoin="round"/></svg>`;
+const ICON={
+  heart:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>',
+  com:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3c5 0 9 3.4 9 7.6S17 18 12 18c-1 0-2-.1-2.9-.4L4 21l1.3-4.3C3.9 15.3 3 13.1 3 10.6 3 6.4 7 3 12 3z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M14 4v4C7 9 4 13 3 20c3-4 6-5.5 11-5.5V19l7-7.5z"/></svg>'
+};
+const SOUND_ON='<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="#fff" stroke-width="2" fill="none"/></svg>';
+const SOUND_OFF='<svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2"/></svg>';
+const kfmt=()=>{const v=Math.random()*40;return v<1?(Math.random()*9000+500|0)+'':v.toFixed(1)+'万'};
+
+let st='title',score=0,combo=0,maxCombo=0,perf=0,n=0,bpm=96,cur=null,t0=0,lastT=0,curse=0,prevShi=false;
+const CURSE_MAX=1.1;
+let best=0;try{best=+localStorage.getItem('shi-reel-best')||0}catch(e){}
+const showBest=()=>{$('#best').textContent=best.toLocaleString();$('#sideBest').textContent=best.toLocaleString()};
+showBest();
+
+/* ===== 音 ===== */
+let ac=null,master=null,muted=false,noiseBuf=null,sched=null,nextBeat=0,beatNo=0,beats=[];
+try{muted=localStorage.getItem('shi-reel-mute')==='1'}catch(e){}
+const setMuteIcon=()=>{$('#mute').innerHTML=muted?SOUND_OFF:SOUND_ON;if(master)master.gain.value=muted?0:.8};
+setMuteIcon();
+function initAudio(){
+  if(ac){ac.resume&&ac.resume();return}
+  try{
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=muted?0:.8;master.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+    const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }catch(e){ac=null}
+}
+const now=()=>ac?ac.currentTime:performance.now()/1000;
+const lat=()=>ac?(ac.outputLatency||ac.baseLatency||0):0;
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+dec)}
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.14);env(g,t,.004,.9,.22);o.connect(g).connect(master);o.start(t);o.stop(t+.25)}
+function noise(t,dur,f,q,peak,type='highpass'){const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,.002,peak,dur);s.connect(fl).connect(g).connect(master);s.start(t);s.stop(t+dur+.02)}
+const BASS=[55,55,65.4,51.9,55,61.7,65.4,49];
+function bass(t,f,dur){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.setValueAtTime(900,t);fl.frequency.exponentialRampToValueAtTime(140,t+dur);env(g,t,.01,.28,dur);o.connect(fl).connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+function blip(f){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+.06);env(g,t,.003,.12,.12);o.connect(g).connect(master);o.start(t);o.stop(t+.14)}
+function whoosh(){if(!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;fl.type='bandpass';fl.Q.value=1.2;fl.frequency.setValueAtTime(400,t);fl.frequency.exponentialRampToValueAtTime(3000,t+.12);env(g,t,.01,.25,.14);s.connect(fl).connect(g).connect(master);s.start(t);s.stop(t+.16)}
+function doom(){if(!ac)return;const t=ac.currentTime;noise(t,.6,200,.7,.8,'lowpass');[49,51.5,73.4].forEach(f=>{const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+2);fl.type='lowpass';fl.frequency.value=600;env(g,t,.02,.35,2.2);o.connect(fl).connect(g).connect(master);o.start(t);o.stop(t+2.3)})}
+function tick(){
+  const ahead=now()+.12;
+  while(nextBeat<ahead){
+    const t=nextBeat,spb=60/bpm;
+    beats.push(t);if(beats.length>8)beats.shift();
+    if(ac){kick(t);noise(t+spb/2,.05,7000,.7,.18);if(beatNo%2===0)bass(t,BASS[(beatNo/2|0)%8],spb*1.8);if(beatNo%4===2)noise(t,.12,1800,.9,.22,'bandpass')}
+    const d=Math.max(0,(t+lat()-now())*1000);setTimeout(pulse,d);
+    nextBeat+=spb;beatNo++;
+  }
+}
+function pulse(){if(st!=='play')return;phone.classList.remove('pulse');void phone.offsetWidth;phone.classList.add('pulse')}
+function startBeat(){beats=[];beatNo=0;nextBeat=now()+.05;clearInterval(sched);sched=setInterval(tick,25);tick()}
+function stopBeat(){clearInterval(sched);sched=null}
+function onBeat(){
+  const t=now()-lat(),tol=Math.max(.065,60/bpm*.2);
+  return beats.some(b=>Math.abs(b-t)<=tol);
+}
+
+/* ===== カード ===== */
+function instr(){
+  const d=Math.random()<.5?'up':'down',U=d==='up';
+  const pool=[['arrow',(U?'上':'下')+'にスワイプ']];
+  if(n>=8)pool.push(['big',U?'上':'下'],['arrow',U?'UP':'DOWN']);
+  if(n>=20)pool.push(['none',U?'下じゃない':'上じゃない'],['arrow','']);
+  if(n>=36)pool.push(['none',U?'下の反対':'上の反対'],['arrow',U?'死ぬ気で上':'死ぬ気で下'],['none',U?'↓じゃない':'↑じゃない']);
+  if(n>=55)pool.push(['flip',U?'上':'下']);
+  const [k,t]=R(pool);return {d,k,t};
+}
+function makeCard(type,spec){
+  const el=document.createElement('div');
+  if(type==='shi'){el.className='card shi';el.innerHTML='<b>死</b><div class="timer"><i></i></div>';return el}
+  el.className='card v '+R(SCENES);
+  el.style.setProperty('--h',Math.random()*360|0);
+  const cls=spec.k==='flip'?'big flip':spec.k;
+  el.innerHTML=`<div class="scene"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="cue ${cls}">${spec.k==='arrow'?ARROW(spec.d):''}${spec.t?`<span>${spec.t}</span>`:''}</div>
+<div class="acts"><div class="av"></div><div>${ICON.heart}${kfmt()}</div><div>${ICON.com}${(Math.random()*3000|0)}</div><div>${ICON.share}シェア</div></div>
+<div class="meta"><b>@${R(USERS)}</b><p>${R(CAPS)} ${R(TAGS)} ${R(TAGS)}</p><small>♪ オリジナル楽曲 - ${R(USERS)}</small></div>
+<div class="timer"><i></i></div>`;
+  return el;
+}
+function windowFor(type){
+  const spb=60/bpm;
+  if(type==='shi')return Math.max(.36,spb*1.5);
+  return spb*2*(n<=3?1.6:1);
+}
+function place(el,dir){ // dir: 'up' = 新しい動画は下から入る
+  el.style.transform=`translateY(${dir==='up'?100:-100}%)`;
+  feed.appendChild(el);void el.offsetWidth;
+  el.classList.add('go');el.style.transform='translateY(0)';
+}
+function retire(el,dir){
+  if(!el)return;
+  el.classList.add('go','out');el.style.transform=`translateY(${dir==='up'?-100:100}%)`;
+  setTimeout(()=>el.remove(),220);
+}
+function nextCard(dir){
+  n++;
+  const pShi=n<6?0:Math.min(.28,.12+n*.003);
+  const shi=Math.random()<pShi&&!(prevShi&&n<40);
+  prevShi=shi;
+  bpm=Math.min(250,96+n*2.2);
+  $('#bpm').textContent='BPM '+Math.round(bpm);
+  const spec=shi?null:instr();
+  const el=makeCard(shi?'shi':'v',spec);
+  const old=cur&&cur.el;
+  for(const o of feed.querySelectorAll('.out'))o.remove();
+  cur={type:shi?'shi':'v',d:spec&&spec.d,el,bar:el.querySelector('.timer i'),win:windowFor(shi?'shi':'v')};
+  if(old)retire(old,dir);
+  place(el,dir);
+  t0=performance.now();
+}
+
+/* ===== 進行 ===== */
+function start(){
+  initAudio();
+  st='play';score=0;combo=0;maxCombo=0;perf=0;n=0;bpm=96;curse=0;prevShi=false;cur=null;
+  feed.innerHTML='';phone.classList.remove('dead');
+  $('#start').hidden=true;$('#over').hidden=true;
+  hud();startBeat();nextCard('up');
+  lastT=performance.now();requestAnimationFrame(loop);
+  feed.focus&&phone.focus();
+}
+function hud(){
+  $('#score').textContent=score.toLocaleString();
+  const m=mult();
+  $('#combo').textContent=combo>=3?`${combo} COMBO${m>1?' ×'+m:''}`:'';
+}
+const mult=()=>Math.min(4,1+Math.floor(combo/10)*.5);
+function show(cls,txt,sub){
+  judge.className='judge '+cls;judge.innerHTML=`${txt}<small>${sub}</small>`;
+  void judge.offsetWidth;judge.classList.add('show');
+}
+function swipe(dir){
+  if(st!=='play'||!cur)return;
+  const el=(performance.now()-t0)/1000;
+  if(cur.type==='shi'){
+    combo++;const quick=el<.3;
+    const pts=Math.round((quick?300:200)*mult());score+=pts;
+    show('s',quick?'即スキップ':'スキップ','+'+pts);blip(330);
+  }else if(dir===cur.d){
+    combo++;const p=onBeat();if(p)perf++;
+    const pts=Math.round((p?300:100)*mult());score+=pts;
+    show(p?'p':'g',p?'PERFECT':'GOOD','+'+pts);blip(p?880:587);
+  }else return die(dir,'wrong');
+  maxCombo=Math.max(maxCombo,combo);whoosh();hud();
+  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
+  nextCard(dir);
+}
+function die(dir,why){
+  if(st!=='play')return;
+  st='dead';stopBeat();
+  if(cur.type!=='shi'){
+    for(const o of feed.querySelectorAll('.out'))o.remove();
+    const el=makeCard('shi');retire(cur.el,dir);place(el,dir);cur={type:'shi',el};
+  }
+  cur.el.querySelector('.timer').style.display='none';
+  curseEl.classList.remove('on');
+  phone.classList.remove('pulse');phone.classList.add('dead');
+  doom();
+  try{navigator.vibrate&&navigator.vibrate([60,40,200])}catch(e){}
+  setTimeout(()=>results(why),1500);
+}
+function rankOf(s){let r=RANKS[0][1];for(const [v,name] of RANKS)if(s>=v)r=name;return r}
+function results(why){
+  const isNew=score>best&&score>0;
+  if(isNew){best=score;try{localStorage.setItem('shi-reel-best',best)}catch(e){}}
+  showBest();
+  $('#why').textContent=WHY[why];
+  $('#final').textContent=score.toLocaleString();
+  $('#newb').textContent=isNew?'自己ベスト更新！':'自己ベスト '+best.toLocaleString();
+  $('#rank').textContent=rankOf(score);
+  $('#sN').textContent=Math.max(0,n-1);$('#sC').textContent=maxCombo;$('#sP').textContent=perf;
+  $('#over').hidden=false;$('#again').focus();
+}
+function loop(t){
+  if(st!=='play')return;
+  const dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  const el=(t-t0)/1000;
+  if(cur.type==='shi'){
+    curse+=dt;
+    if(curse>=CURSE_MAX||el>=cur.win)return die('up','stare');
+  }else{
+    curse=Math.max(0,curse-dt*.35);
+    if(el>=cur.win)return die('up','time');
+  }
+  const left=Math.max(0,1-el/cur.win);
+  cur.bar.style.transform=`scaleX(${left})`;
+  cur.el.classList.toggle('warn',left<.35);
+  curseBar.style.transform=`scaleX(${curse/CURSE_MAX})`;
+  curseEl.classList.toggle('on',curse>.02);
+  requestAnimationFrame(loop);
+}
+
+/* ===== 入力 ===== */
+let py=null,pid=null,ptime=0;
+feed.addEventListener('pointerdown',e=>{if(st!=='play')return;py=e.clientY;pid=e.pointerId;ptime=performance.now();try{feed.setPointerCapture(pid)}catch(_){}});
+feed.addEventListener('pointermove',e=>{
+  if(py===null||e.pointerId!==pid||!cur)return;
+  const dy=e.clientY-py;
+  if(Math.abs(dy)>42){const d=dy<0?'up':'down';py=null;swipe(d);return}
+  cur.el.classList.remove('go');cur.el.style.transform=`translateY(${dy*.35}px)`;
+});
+const endPtr=e=>{
+  if(py===null||e.pointerId!==pid)return;
+  const dy=e.clientY-py,v=Math.abs(dy)/Math.max(1,performance.now()-ptime);py=null;
+  if(Math.abs(dy)>18&&v>.25)return swipe(dy<0?'up':'down');
+  if(cur&&st==='play'){cur.el.classList.add('go');cur.el.style.transform='translateY(0)'}
+};
+feed.addEventListener('pointerup',endPtr);feed.addEventListener('pointercancel',endPtr);
+let wAcc=0,wLock=0;
+phone.addEventListener('wheel',e=>{
+  if(st!=='play')return;e.preventDefault();
+  const t=performance.now();if(t<wLock){wAcc=0;return}
+  wAcc+=e.deltaY;
+  if(Math.abs(wAcc)>40){swipe(wAcc>0?'up':'down');wAcc=0;wLock=t+170}
+},{passive:false});
+addEventListener('keydown',e=>{
+  const k=e.key;
+  if(k==='m'||k==='M'){toggleMute();return}
+  if(st==='play'){
+    if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();if(!e.repeat)swipe('up')}
+    else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();if(!e.repeat)swipe('down')}
+  }else if((k==='Enter'||k===' ')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();start()}
+});
+document.addEventListener('touchmove',e=>{if(st==='play')e.preventDefault()},{passive:false});
+function toggleMute(){muted=!muted;try{localStorage.setItem('shi-reel-mute',muted?'1':'0')}catch(e){}setMuteIcon()}
+$('#mute').addEventListener('click',e=>{e.stopPropagation();toggleMute()});
+$('#go').addEventListener('click',start);
+$('#again').addEventListener('click',start);
+$('#copy').addEventListener('click',async()=>{
+  const txt=`「死を見るな」スコア ${score.toLocaleString()}／${Math.max(0,n-1)}本スワイプ／最大コンボ ${maxCombo}／称号「${rankOf(score)}」`;
+  const b=$('#copy');
+  try{await navigator.clipboard.writeText(txt);b.textContent='コピーしました'}catch(e){b.textContent='コピーできませんでした'}
+  setTimeout(()=>b.textContent='結果をコピー',1600);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play')die('up','time')});
+$('#go').focus();
+}
+</script>
+</body>
+</html>
